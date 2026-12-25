@@ -12,6 +12,24 @@ A semantic cache for AI answers. When a new question means the same as a saved o
 - React and JavaScript for one web page, hosted on AWS Amplify
 - Docker Compose for local work, Terraform for all AWS resources except Amplify, which we connect in the console
 
+## Project purpose
+
+Reasonex is an educational cloud engineering and distributed systems project, not a production SaaS product.
+
+The primary objective is to gain hands-on experience with AWS infrastructure, semantic caching, distributed data persistence, containerized deployments, observability and disaster recovery.
+
+The frontend is a demonstration interface for testing and visualizing backend behavior.
+
+- Do not implement user registration, login, profiles or account management.
+- Do not implement billing, subscriptions or customer management.
+- Do not implement conversation history, chat sessions or personalized responses.
+- Use a fixed demo customer identifier for the frontend.
+- Test customer isolation internally without building a multi-tenant authentication system.
+- Protect administrative operations and restrict demo API usage to prevent unexpected AWS charges.
+- Prioritize infrastructure functionality, distributed systems concepts, testing and measurable results over product features or frontend polish.
+- Document architectural decisions, trade-offs, failures and lessons learned.
+
+
 ## Versions
 - Always use the latest stable version of every language, library, Docker image, Terraform provider and AWS engine. No beta or preview versions.
 - Check the official docs or package registry for the latest version. Do not rely on memory.
@@ -136,16 +154,39 @@ reasonex/
 - Create files only when required by the current task. This structure is a guide, not a requirement to create every file immediately.
 - Do not introduce additional modules, services or features outside the six-hour MVP scope.
 
+## Team responsibilities
+
+Divide the implementation into three workstreams. Each member owns their feature across backend, AWS infrastructure, frontend and testing.
+
+| Member | Workstream | Implementation guide |
+| --- | --- | --- |
+| Member 1 | Semantic Cache & AI Gateway | `docs/MEMBER_1_SEMANTIC_CACHE.md` |
+| Member 2 | Distributed Data Persistence & Cache Recovery | `docs/MEMBER_2_DATA_RECOVERY.md` |
+| Member 3 | Multi-Region Infrastructure & Disaster Recovery | `docs/MEMBER_3_DISASTER_RECOVERY.md` |
+
+All members must follow `AGENTS.md` and the shared contracts in `docs/API_CONTRACT.md`.
+
+Member-specific documents define individual implementation tasks, dependencies, deliverables and completion criteria.
+
+Analytics, benchmarking, integration and shared contracts remain collective responsibilities.
+
+
 ## Request flow
 
-1. Check whether the question is safe to cache.
-2. If a question is unsafe to cache, bypass cache lookup and insertion, call Bedrock directly, and record the request as a cache bypass.
-3. Check Valkey for an exact match within the same customer, AI model and language.
-4. If no exact match exists, create an embedding.
-5. Search Valkey for the closest saved question.
-6. If it is above the threshold, not expired and safe to reuse, return the saved answer.
-7. Otherwise call Bedrock, save to DynamoDB and Valkey, and return the answer.
-8. Record hit or miss, response time and estimated net cost saved, including embedding costs.
+1. Accept a standalone question from the playground.
+2. Resolve the demo customer identifier, language and AI model from backend configuration.
+3. Check whether the question is safe to cache.
+4. If unsafe, bypass cache lookup and insertion, call Bedrock directly and record a cache bypass.
+5. Check Valkey for an exact match within the same customer, AI model and language.
+6. If no exact match exists, generate an embedding.
+7. Search Valkey for the closest compatible saved question.
+8. If the similarity exceeds the configured threshold, the entry is not expired and the answer is safe to reuse, return the cached answer.
+9. Otherwise, acquire a distributed lock, recheck the cache, call Bedrock if still necessary, and save the answer and embedding to DynamoDB and Valkey.
+10. Return the answer, cache status, response time, estimated net cost savings and serving region.
+11. Record request metrics.
+
+The application does not maintain conversation history. Every question is processed independently.
+
 
 ## Endpoints
 - `POST /v1/chat/completions`: ask a question
