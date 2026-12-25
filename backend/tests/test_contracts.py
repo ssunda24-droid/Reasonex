@@ -11,7 +11,7 @@ def make_entry(**changes) -> CacheEntry:
     now = datetime.now(UTC)
     values = {
         "cache_id": "abc",
-        "scope": CacheScope(customer_id="acme", ai_model="model-1", language="en"),
+        "scope": CacheScope(ai_model="model-1", language="en"),
         "question": "What is RAG?",
         "answer": "Retrieval-augmented generation.",
         "embedding": [0.1, 0.2, 0.3],
@@ -24,10 +24,8 @@ def make_entry(**changes) -> CacheEntry:
     return CacheEntry(**(values | changes))
 
 
-def test_question_is_trimmed_and_language_defaults_to_english():
-    request = ChatRequest(question="  What is RAG?  ")
-    assert request.question == "What is RAG?"
-    assert request.language == "en"
+def test_question_is_trimmed():
+    assert ChatRequest(question="  What is RAG?  ").question == "What is RAG?"
 
 
 def test_blank_question_is_rejected():
@@ -35,9 +33,9 @@ def test_blank_question_is_rejected():
         ChatRequest(question="   ")
 
 
-def test_customer_cannot_be_chosen_in_the_request_body():
+def test_unknown_request_fields_are_rejected():
     with pytest.raises(ValidationError):
-        ChatRequest(question="What is RAG?", customer_id="someone-else")
+        ChatRequest(question="What is RAG?", ai_model="expensive-model")
 
 
 def test_entry_survives_a_json_round_trip():

@@ -33,8 +33,8 @@ class CacheStatus(StrEnum):
 
 class ChatRequest(Contract):
     # Length is checked in the API layer, because "too long" must return 413, not 422.
+    # Language and AI model come from backend config, never from the user.
     question: NonEmptyText
-    language: str = Field(default="en", pattern=r"^[a-z]{2}$")
 
 
 class ChatResponse(Contract):
@@ -43,6 +43,7 @@ class ChatResponse(Contract):
     cache_status: CacheStatus
     similarity_score: float | None = None  # only set for a semantic hit
     response_time_ms: float = Field(ge=0)
+    net_cost_saved: float  # estimate in US dollars, can be negative on a miss
     region: str
 
 
@@ -50,9 +51,8 @@ class ChatResponse(Contract):
 
 
 class CacheScope(Contract):
-    """Answers may only be reused when all three values are the same."""
+    """Answers may only be reused when both values are the same."""
 
-    customer_id: NonEmptyText
     ai_model: NonEmptyText
     language: NonEmptyText
 
