@@ -1,0 +1,15 @@
+# Programs we run on our laptops. AWS does not use this file.
+services:
+  # The cache. On AWS, ElastiCache does this job.
+  valkey:
+    # "bundle" includes the vector search we need
+    image: valkey/valkey-bundle:9.2.2
+    # 127.0.0.1 means only this laptop can connect
+    ports:
+      - "127.0.0.1:6379:6379"
+    # Ask Valkey every 5 seconds if it is ready
+    healthcheck:
+      test: ["CMD", "valkey-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
