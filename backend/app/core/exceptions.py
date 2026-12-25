@@ -15,6 +15,7 @@ from fastapi.responses import JSONResponse
 from valkey.exceptions import ValkeyError
 
 from app.contracts.schemas import ErrorCode, ErrorDetail, ErrorResponse
+from app.inference.bedrock import AiError, AiTimeoutError
 from app.recovery.rebuild import RebuildAlreadyRunningError
 
 logger = logging.getLogger(__name__)
@@ -31,6 +32,11 @@ REBUILD_RUNNING = (
     "A cache rebuild is already running. Please wait for it to finish.",
 )
 NOT_FOUND = (404, ErrorCode.NOT_FOUND, "This address does not exist.")
+AI_ERROR = (
+    502,
+    ErrorCode.AI_ERROR,
+    "The AI could not answer this. Please try again.",
+)
 TIMEOUT = (504, ErrorCode.TIMEOUT, "This took too long. Please try again.")
 UNAVAILABLE = (
     503,
@@ -45,6 +51,8 @@ ERRORS = {
     404: NOT_FOUND,
     405: NOT_FOUND,  # right address, but for example POST instead of GET
     RebuildAlreadyRunningError: REBUILD_RUNNING,
+    AiError: AI_ERROR,
+    AiTimeoutError: TIMEOUT,
     ConnectTimeoutError: TIMEOUT,
     ReadTimeoutError: TIMEOUT,
     BotoCoreError: UNAVAILABLE,  # we could not reach AWS
