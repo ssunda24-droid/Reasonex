@@ -3,6 +3,7 @@ name = "reasonex-backend"
 version = "0.1.0"
 requires-python = ">=3.15,<3.16"
 dependencies = [
+    "boto3>=1.45.8",
     "pydantic>=2.14.4",
     "pydantic-settings>=2.16.4",
 ]
