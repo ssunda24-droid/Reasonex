@@ -6,6 +6,7 @@ dependencies = [
     "boto3>=1.45.8",
     "pydantic>=2.14.4",
     "pydantic-settings>=2.16.4",
+    "valkey>=6.2.0",
 ]
 
 [tool.pytest.ini_options]
