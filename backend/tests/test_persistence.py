@@ -1,0 +1,120 @@
+"""Runs against DynamoDB Local. Start it with: docker compose up -d dynamodb"""
+
+import socket
+from datetime import UTC, datetime
+from uuid import uuid4
+
+import pytest
+from test_contracts import make_entry
+
+from app.contracts.schemas import CacheStatus, RequestMetric
+from app.persistence.dynamodb import create_client, create_local_table
+from app.persistence.repository import (
+    DynamoCacheRepository,
+    DynamoFailureSwitch,
+    DynamoMetricsRecorder,
+)
+
+
+@pytest.fixture(scope="module")
+def client():
+    try:
+        socket.create_connection(("localhost", 8001), timeout=1).close()
+    except OSError:
+        pytest.skip("DynamoDB Local is off. Run: docker compose up -d dynamodb")
+    return create_client("us-east-1", "http://localhost:8001")
+
+
+@pytest.fixture
+def table(client):
+    """A new empty table for each test, so tests cannot affect each other."""
+    name = f"test-{uuid4()}"
+    create_local_table(client, name)
+    yield name
+    client.delete_table(TableName=name)
+
+
+def test_saved_entry_comes_back_unchanged(client, table):
+    entry = make_entry(
+        embedding=[i / 7 for i in range(1024)], embedding_dimensions=1024
+    )
+    repository = DynamoCacheRepository(client, table)
+    repository.save(entry)
+    assert list(repository.list_entries()) == [entry]
+
+
+def test_saving_twice_keeps_one_copy_with_the_newest_answer(client, table):
+    repository = DynamoCacheRepository(client, table)
+    repository.save(make_entry(answer="Old"))
+    repository.save(make_entry(answer="New"))
+    assert [entry.answer for entry in repository.list_entries()] == ["New"]
+
+
+def test_list_reads_past_the_one_megabyte_page_limit(client, table):
+    repository = DynamoCacheRepository(client, table)
+    for number in range(5):
+        repository.save(make_entry(cache_id=str(number), answer="x" * 300_000))
+    assert len(list(repository.list_entries())) == 5
+
+
+def test_expiry_is_saved_as_whole_seconds_for_dynamodb(client, table):
+    entry = make_entry()
+    DynamoCacheRepository(client, table).save(entry)
+    item = client.get_item(
+        TableName=table, Key={"pk": {"S": "CACHE"}, "sk": {"S": entry.cache_id}}
+    )["Item"]
+    assert item["expires_at"] == {"N": str(int(entry.expires_at.timestamp()))}
+
+
+def test_damaged_entry_is_logged_and_the_rest_are_returned(client, table, caplog):
+    repository = DynamoCacheRepository(client, table)
+    good = make_entry(cache_id="good")
+    repository.save(good)
+    client.put_item(
+        TableName=table,
+        Item={
+            "pk": {"S": "CACHE"},
+            "sk": {"S": "damaged"},
+            "data": {"S": '{"answer": "secret"}'},
+        },
+    )
+    assert list(repository.list_entries()) == [good]
+    assert "damaged" in caplog.text
+    assert "secret" not in caplog.text
+
+
+def test_metric_is_stored_once_and_kept_apart_from_answers(client, table):
+    metric = RequestMetric(
+        request_id="req-1",
+        cache_status=CacheStatus.MISS,
+        response_time_ms=900.5,
+        embedding_cost=0.00001,
+        inference_cost=0.0004,
+        baseline_cost=0.0004,
+        net_cost_saved=-0.00001,
+        region="us-east-1",
+        timestamp=datetime.now(UTC),
+    )
+    recorder = DynamoMetricsRecorder(client, table)
+    recorder.record(metric)
+    recorder.record(metric)
+
+    items = client.scan(TableName=table)["Items"]
+    assert len(items) == 1
+    assert RequestMetric.model_validate_json(items[0]["data"]["S"]) == metric
+    assert list(DynamoCacheRepository(client, table).list_entries()) == []
+
+
+def test_failure_switch_affects_only_its_own_region(client, table):
+    virginia = DynamoFailureSwitch(client, table, "us-east-1")
+    virginia_second_copy = DynamoFailureSwitch(client, table, "us-east-1")
+    oregon = DynamoFailureSwitch(client, table, "us-west-2")
+    assert not virginia.is_enabled()  # off until someone turns it on
+
+    state = virginia.set_enabled(True)
+    assert (state.region, state.enabled) == ("us-east-1", True)
+    assert virginia_second_copy.is_enabled()
+    assert not oregon.is_enabled()
+
+    virginia.set_enabled(False)
+    assert not virginia_second_copy.is_enabled()
