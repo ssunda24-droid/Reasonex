@@ -85,12 +85,21 @@ class ValkeyCacheStore:
         # First keep only the same scope, then find the 1 nearest embedding (KNN 1).
         tag = self._scope_tag(scope, self.embedding_model)
         query = f"@scope:{{{tag}}}=>[KNN 1 @embedding $vector AS distance]"
-        reply = self.client.execute_command(
-            "FT.SEARCH", self.index_name, query,
-            "PARAMS", "2", "vector", to_bytes(embedding),
-            "RETURN", "2", "entry", "distance",
-            "DIALECT", "2",
-        )  # fmt: skip
+        try:
+            reply = self.client.execute_command(
+                "FT.SEARCH", self.index_name, query,
+                "PARAMS", "2", "vector", to_bytes(embedding),
+                "RETURN", "2", "entry", "distance",
+                "DIALECT", "2",
+            )  # fmt: skip
+        except ResponseError as error:
+            if "not found" not in str(error):
+                raise
+            # Valkey lost its data, and the index with it. Create the index again and
+            # count this as a miss. Valkey adds the saved answers to it by itself.
+            logger.warning("The search index was missing, so we created it again")
+            self.create_index()
+            return None
 
         # The reply is [count, key, [name, value, name, value]].
         if reply[0] == 0:

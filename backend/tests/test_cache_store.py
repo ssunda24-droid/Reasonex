@@ -1,5 +1,5 @@
 """These tests use the real Valkey from docker compose."""
-
+import time
 from datetime import UTC, datetime, timedelta
 from uuid import uuid4
 
@@ -98,3 +98,22 @@ def test_saving_twice_replaces_the_old_answer(store, scope):
     store.save(make_entry(scope, "What is RAG?", [1, 0, 0], answer="Old"))
     store.save(make_entry(scope, "What is RAG?", [1, 0, 0], answer="New"))
     assert store.find_exact(scope, "What is RAG?").answer == "New"
+
+def test_search_works_again_after_the_index_is_lost(store, scope):
+    # Use a separate index, so we never delete the one the app uses.
+    store.index_name = f"test-{uuid4()}"
+    store.create_index()
+    store.save(make_entry(scope, "What is RAG?", [1, 0, 0]))
+    store.client.execute_command("FT.DROPINDEX", store.index_name)
+    try:
+        # The first search creates the index again and counts as a miss.
+        assert store.find_closest(scope, [1, 0, 0]) is None
+
+        # Valkey fills the index in the background, so allow it up to 5 seconds.
+        deadline = time.monotonic() + 5
+        while (match := store.find_closest(scope, [1, 0, 0])) is None:
+            assert time.monotonic() < deadline, "the index was not filled in time"
+            time.sleep(0.05)
+        assert match.entry.question == "What is RAG?"
+    finally:
+        store.client.execute_command("FT.DROPINDEX", store.index_name)
