@@ -10,12 +10,26 @@ from botocore.exceptions import (
     ReadTimeoutError,
 )
 from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
+from valkey.exceptions import ValkeyError
 
 from app.contracts.schemas import ErrorCode, ErrorDetail, ErrorResponse
+from app.recovery.rebuild import RebuildAlreadyRunningError
 
 logger = logging.getLogger(__name__)
 
+BAD_REQUEST = (400, ErrorCode.BAD_REQUEST, "We could not read this request.")
+INVALID_INPUT = (
+    422,
+    ErrorCode.INVALID_INPUT,
+    "Something in the request is missing or not valid.",
+)
+REBUILD_RUNNING = (
+    409,
+    ErrorCode.REBUILD_RUNNING,
+    "A cache rebuild is already running. Please wait for it to finish.",
+)
 NOT_FOUND = (404, ErrorCode.NOT_FOUND, "This address does not exist.")
 TIMEOUT = (504, ErrorCode.TIMEOUT, "This took too long. Please try again.")
 UNAVAILABLE = (
@@ -27,12 +41,15 @@ INTERNAL_ERROR = (500, ErrorCode.INTERNAL_ERROR, "Something went wrong on our si
 
 # What went wrong -> what the user sees. The most specific match is used.
 ERRORS = {
+    400: BAD_REQUEST,
     404: NOT_FOUND,
     405: NOT_FOUND,  # right address, but for example POST instead of GET
+    RebuildAlreadyRunningError: REBUILD_RUNNING,
     ConnectTimeoutError: TIMEOUT,
     ReadTimeoutError: TIMEOUT,
     BotoCoreError: UNAVAILABLE,  # we could not reach AWS
     ClientError: UNAVAILABLE,  # AWS refused the request
+    ValkeyError: UNAVAILABLE,
     Exception: INTERNAL_ERROR,
 }
 
@@ -40,6 +57,16 @@ ERRORS = {
 def add_exception_handlers(app: FastAPI) -> None:
     for problem, (status, code, message) in ERRORS.items():
         app.add_exception_handler(problem, _make_handler(status, code, message))
+    app.add_exception_handler(RequestValidationError, _handle_invalid_input)
+
+
+async def _handle_invalid_input(
+    request: Request, error: RequestValidationError
+) -> JSONResponse:
+    # FastAPI uses one error for both, but broken JSON must be 400, not 422.
+    broken_json = any(problem["type"] == "json_invalid" for problem in error.errors())
+    handle = _make_handler(*(BAD_REQUEST if broken_json else INVALID_INPUT))
+    return await handle(request, error)
 
 
 def _make_handler(status: int, code: ErrorCode, message: str):

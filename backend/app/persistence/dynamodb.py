@@ -24,7 +24,7 @@ def create_client(region: str, endpoint_url: str | None = None) -> BaseClient:
         endpoint_url=endpoint_url,
         config=Config(
             connect_timeout=2,
-            read_timeout=5,
+            read_timeout=2,
             # 3 attempts = the first try plus two retries, with growing waits.
             retries={"total_max_attempts": 3, "mode": "standard"},
         ),
@@ -54,7 +54,8 @@ if __name__ == "__main__":
     settings = get_settings()
     if not settings.dynamodb_endpoint_url:
         raise SystemExit("Set DYNAMODB_ENDPOINT_URL. This is only for laptops.")
-    create_local_table(
-        create_client(settings.aws_region, settings.dynamodb_endpoint_url),
-        settings.dynamodb_table_name,
-    )
+    client = create_client(settings.aws_region, settings.dynamodb_endpoint_url)
+    try:
+        create_local_table(client, settings.dynamodb_table_name)
+    except client.exceptions.ResourceInUseException:
+        print("The table already exists, so there is nothing to do.")
