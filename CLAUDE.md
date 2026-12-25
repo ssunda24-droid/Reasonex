@@ -14,20 +14,21 @@ A semantic cache for AI answers. When a new question means the same as a saved o
 
 ## Project purpose
 
-Reasonex is an educational cloud engineering and distributed systems project, not a production SaaS product.
+Reasonex is an educational cloud engineering and distributed systems playground, not a production product.
 
 The primary objective is to gain hands-on experience with AWS infrastructure, semantic caching, distributed data persistence, containerized deployments, observability and disaster recovery.
 
-The frontend is a demonstration interface for testing and visualizing backend behavior.
+The frontend is a simple playground for experimenting with and visualizing backend behavior.
 
+- Use a single shared cache.
+- Process each question independently.
+- Do not implement customer identifiers, tenant isolation or customer management.
 - Do not implement user registration, login, profiles or account management.
-- Do not implement billing, subscriptions or customer management.
 - Do not implement conversation history, chat sessions or personalized responses.
-- Use a fixed demo customer identifier for the frontend.
-- Test customer isolation internally without building a multi-tenant authentication system.
-- Protect administrative operations and restrict demo API usage to prevent unexpected AWS charges.
-- Prioritize infrastructure functionality, distributed systems concepts, testing and measurable results over product features or frontend polish.
+- Protect administrative operations and limit API usage to prevent unexpected AWS charges.
+- Prioritize infrastructure functionality, distributed systems concepts, testing and measurable results over frontend polish.
 - Document architectural decisions, trade-offs, failures and lessons learned.
+
 
 
 ## Versions
