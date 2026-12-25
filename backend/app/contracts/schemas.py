@@ -12,39 +12,47 @@ from pydantic import (
     model_validator,
 )
 
+# Text that cannot be blank. Spaces at the start and end are removed.
 NonEmptyText = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
 
 
 class Contract(BaseModel):
-    """Base for all contracts: read-only, and unknown fields are rejected."""
+    """Base for every shape below, so they all follow the same rules."""
 
+    # frozen: fields cannot be reassigned. forbid: unknown fields are rejected.
     model_config = ConfigDict(frozen=True, extra="forbid")
 
 
 class CacheStatus(StrEnum):
-    EXACT_HIT = "exact_hit"
-    SEMANTIC_HIT = "semantic_hit"
-    MISS = "miss"
-    BYPASS = "bypass"
+    """How a question was answered."""
+
+    EXACT_HIT = "exact_hit"  # same question was saved before
+    SEMANTIC_HIT = "semantic_hit"  # a question with the same meaning was saved
+    MISS = "miss"  # nothing saved, so we asked the AI
+    BYPASS = "bypass"  # not safe to save, so we skipped the cache
 
 
 # ---------- Chat API ----------
 
 
 class ChatRequest(Contract):
+    """What the web page sends us."""
+
     # Length is checked in the API layer, because "too long" must return 413, not 422.
     # Language and AI model come from backend config, never from the user.
     question: NonEmptyText
 
 
 class ChatResponse(Contract):
-    request_id: str
+    """What we send back to the web page."""
+
+    request_id: str  # unique ID, used to find this request in the logs
     answer: str
     cache_status: CacheStatus
     similarity_score: float | None = None  # only set for a semantic hit
-    response_time_ms: float = Field(ge=0)
+    response_time_ms: float = Field(ge=0)  # ge=0 means it cannot be negative
     net_cost_saved: float  # estimate in US dollars, can be negative on a miss
-    region: str
+    region: str  # AWS region that answered, such as us-east-1
 
 
 # ---------- Cache ----------
@@ -60,17 +68,18 @@ class CacheScope(Contract):
 class CacheEntry(Contract):
     """One saved answer. Stored in both Valkey and DynamoDB."""
 
-    cache_id: NonEmptyText
+    cache_id: NonEmptyText  # same question and scope always give the same ID
     scope: CacheScope
     question: NonEmptyText
     answer: NonEmptyText
-    embedding: list[float]
-    embedding_model: NonEmptyText
-    embedding_dimensions: int = Field(gt=0)
-    created_at: AwareDatetime
-    expires_at: AwareDatetime
-    origin_region: NonEmptyText
+    embedding: list[float]  # the question's meaning, as a list of numbers
+    embedding_model: NonEmptyText  # model that created the embedding
+    embedding_dimensions: int = Field(gt=0)  # how many numbers the embedding has
+    created_at: AwareDatetime  # AwareDatetime means the time zone is required
+    expires_at: AwareDatetime  # the answer must not be used after this time
+    origin_region: NonEmptyText  # AWS region that first saved the answer
 
+    # Runs after the fields are filled, to check that they agree with each other.
     @model_validator(mode="after")
     def check_consistency(self) -> Self:
         if len(self.embedding) != self.embedding_dimensions:
@@ -91,14 +100,18 @@ class CacheMatch(Contract):
 
 
 class EmbeddingResult(Contract):
+    """What the embedding model returns."""
+
     vector: list[float]
-    input_tokens: int = Field(ge=0)
+    input_tokens: int = Field(ge=0)  # used to work out the cost
 
 
 class GenerationResult(Contract):
+    """What the text model (the LLM) returns."""
+
     answer: NonEmptyText
-    input_tokens: int = Field(ge=0)
-    output_tokens: int = Field(ge=0)
+    input_tokens: int = Field(ge=0)  # size of the question, used for the cost
+    output_tokens: int = Field(ge=0)  # size of the answer, used for the cost
 
 
 # ---------- Metrics ----------
@@ -109,12 +122,12 @@ class RequestMetric(Contract):
 
     request_id: str
     cache_status: CacheStatus
-    cache_id: str | None = None
-    similarity_score: float | None = None
+    cache_id: str | None = None  # the saved answer we used, if there was one
+    similarity_score: float | None = None  # only set for a semantic hit
     response_time_ms: float = Field(ge=0)
-    embedding_cost: float = Field(ge=0)
-    inference_cost: float = Field(ge=0)
-    baseline_cost: float = Field(ge=0)
-    net_cost_saved: float  # can be negative: a miss still pays for an embedding
+    embedding_cost: float = Field(ge=0)  # what we paid for the embedding
+    inference_cost: float = Field(ge=0)  # what we paid the LLM
+    baseline_cost: float = Field(ge=0)  # what it would cost without a cache
+    net_cost_saved: float  # baseline minus what we paid, can be negative on a miss
     region: str
     timestamp: AwareDatetime
