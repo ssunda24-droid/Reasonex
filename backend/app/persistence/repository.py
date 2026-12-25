@@ -8,14 +8,46 @@
 """
 
 import logging
+from collections import Counter
 from collections.abc import Iterator
 
 from botocore.client import BaseClient
 from pydantic import ValidationError
 
-from app.contracts.schemas import CacheEntry, FailureSwitchState, RequestMetric
+from app.contracts.schemas import (
+    CacheEntry,
+    CacheStatus,
+    FailureSwitchState,
+    MetricsTotals,
+    RequestMetric,
+)
 
 logger = logging.getLogger(__name__)
+
+
+def _list_items[Item: (CacheEntry, RequestMetric)](
+    client: BaseClient, table_name: str, pk: str, item_type: type[Item]
+) -> Iterator[Item]:
+    """Yield every saved item of one kind."""
+    # DynamoDB returns at most 1 MB at a time, so read page after page.
+    pages = client.get_paginator("query").paginate(
+        TableName=table_name,
+        KeyConditionExpression="pk = :pk",
+        ExpressionAttributeValues={":pk": {"S": pk}},
+    )
+    for page in pages:
+        for item in page["Items"]:
+            try:
+                yield item_type.model_validate_json(item["data"]["S"])
+            except ValidationError as error:
+                # One damaged item must not stop the others being read.
+                # Log only the problem, not the saved question and answer.
+                logger.error(
+                    "Skipped unreadable %s item %s: %s",
+                    pk,
+                    item["sk"]["S"],
+                    error.errors(include_input=False, include_url=False),
+                )
 
 
 class DynamoCacheRepository:
@@ -40,24 +72,7 @@ class DynamoCacheRepository:
         )
 
     def list_entries(self) -> Iterator[CacheEntry]:
-        # DynamoDB returns at most 1 MB at a time, so read page after page.
-        pages = self._client.get_paginator("query").paginate(
-            TableName=self._table_name,
-            KeyConditionExpression="pk = :pk",
-            ExpressionAttributeValues={":pk": {"S": "CACHE"}},
-        )
-        for page in pages:
-            for item in page["Items"]:
-                try:
-                    yield CacheEntry.model_validate_json(item["data"]["S"])
-                except ValidationError as error:
-                    # One damaged item must not stop the others being restored.
-                    # Log only the problem, not the saved question and answer.
-                    logger.error(
-                        "Skipped unreadable cache entry %s: %s",
-                        item["sk"]["S"],
-                        error.errors(include_input=False, include_url=False),
-                    )
+        return _list_items(self._client, self._table_name, "CACHE", CacheEntry)
 
 
 class DynamoMetricsRecorder:
@@ -77,6 +92,39 @@ class DynamoMetricsRecorder:
                 "sk": {"S": metric.request_id},
                 "data": {"S": metric.model_dump_json()},
             },
+        )
+
+
+class DynamoMetricsReader:
+    """Implements MetricsReader."""
+
+    def __init__(self, client: BaseClient, table_name: str) -> None:
+        self._client = client
+        self._table_name = table_name
+
+    def totals(self) -> MetricsTotals:
+        # The table is copied to both regions, so this region's copy already holds
+        # every request once. Adding the other region would count them twice.
+        # shortcut: reads every request each time, fine for thousands. Save running
+        # totals per region when this gets slow.
+        counts: Counter[CacheStatus] = Counter()
+        response_time_ms = net_cost_saved = 0.0
+        for metric in _list_items(
+            self._client, self._table_name, "METRIC", RequestMetric
+        ):
+            counts[metric.cache_status] += 1
+            response_time_ms += metric.response_time_ms
+            net_cost_saved += metric.net_cost_saved
+
+        total = counts.total()
+        return MetricsTotals(
+            total_requests=total,
+            exact_hits=counts[CacheStatus.EXACT_HIT],
+            semantic_hits=counts[CacheStatus.SEMANTIC_HIT],
+            misses=counts[CacheStatus.MISS],
+            bypasses=counts[CacheStatus.BYPASS],
+            average_response_time_ms=response_time_ms / total if total else 0,
+            net_cost_saved=net_cost_saved,
         )
 
 

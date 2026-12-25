@@ -12,6 +12,7 @@ from app.persistence.dynamodb import create_client, create_local_table
 from app.persistence.repository import (
     DynamoCacheRepository,
     DynamoFailureSwitch,
+    DynamoMetricsReader,
     DynamoMetricsRecorder,
 )
 
@@ -83,18 +84,23 @@ def test_damaged_entry_is_logged_and_the_rest_are_returned(client, table, caplog
     assert "secret" not in caplog.text
 
 
+def make_metric(**changes) -> RequestMetric:
+    values = {
+        "request_id": "req-1",
+        "cache_status": CacheStatus.MISS,
+        "response_time_ms": 900.5,
+        "embedding_cost": 0.00001,
+        "inference_cost": 0.0004,
+        "baseline_cost": 0.0004,
+        "net_cost_saved": -0.00001,
+        "region": "us-east-1",
+        "timestamp": datetime.now(UTC),
+    }
+    return RequestMetric(**(values | changes))
+
+
 def test_metric_is_stored_once_and_kept_apart_from_answers(client, table):
-    metric = RequestMetric(
-        request_id="req-1",
-        cache_status=CacheStatus.MISS,
-        response_time_ms=900.5,
-        embedding_cost=0.00001,
-        inference_cost=0.0004,
-        baseline_cost=0.0004,
-        net_cost_saved=-0.00001,
-        region="us-east-1",
-        timestamp=datetime.now(UTC),
-    )
+    metric = make_metric()
     recorder = DynamoMetricsRecorder(client, table)
     recorder.record(metric)
     recorder.record(metric)
@@ -103,6 +109,40 @@ def test_metric_is_stored_once_and_kept_apart_from_answers(client, table):
     assert len(items) == 1
     assert RequestMetric.model_validate_json(items[0]["data"]["S"]) == metric
     assert list(DynamoCacheRepository(client, table).list_entries()) == []
+
+
+def test_totals_add_up_both_regions_and_count_each_request_once(client, table):
+    recorder = DynamoMetricsRecorder(client, table)
+    for request_id, status, time_ms, saved, region in [
+        ("1", CacheStatus.MISS, 900, -0.001, "us-east-1"),
+        ("2", CacheStatus.EXACT_HIT, 10, 0.004, "us-east-1"),
+        ("2", CacheStatus.EXACT_HIT, 10, 0.004, "us-east-1"),  # saved twice
+        ("3", CacheStatus.SEMANTIC_HIT, 90, 0.003, "us-west-2"),
+        ("4", CacheStatus.SEMANTIC_HIT, 100, 0.003, "us-west-2"),
+        ("5", CacheStatus.BYPASS, 400, 0, "us-west-2"),
+    ]:
+        recorder.record(
+            make_metric(
+                request_id=request_id,
+                cache_status=status,
+                response_time_ms=time_ms,
+                net_cost_saved=saved,
+                region=region,
+            )
+        )
+    DynamoCacheRepository(client, table).save(make_entry())  # must not be counted
+
+    totals = DynamoMetricsReader(client, table).totals()
+    assert totals.total_requests == 5
+    assert (totals.exact_hits, totals.semantic_hits) == (1, 2)
+    assert (totals.misses, totals.bypasses) == (1, 1)
+    assert totals.average_response_time_ms == 300
+    assert totals.net_cost_saved == pytest.approx(0.009)
+
+
+def test_totals_are_zero_before_the_first_request(client, table):
+    totals = DynamoMetricsReader(client, table).totals()
+    assert (totals.total_requests, totals.average_response_time_ms) == (0, 0)
 
 
 def test_failure_switch_affects_only_its_own_region(client, table):
