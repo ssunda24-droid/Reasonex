@@ -7,6 +7,8 @@ import boto3
 from botocore.client import BaseClient
 from botocore.config import Config
 
+from app.core.config import get_settings
+
 
 def create_client(region: str, endpoint_url: str | None = None) -> BaseClient:
     """Connect to DynamoDB in this region, or to a local copy at endpoint_url."""
@@ -45,3 +47,14 @@ def create_local_table(client: BaseClient, table_name: str) -> None:
         BillingMode="PAY_PER_REQUEST",
     )
     client.get_waiter("table_exists").wait(TableName=table_name)
+
+
+# Creates the laptop table: uv run python -m app.persistence.dynamodb
+if __name__ == "__main__":
+    settings = get_settings()
+    if not settings.dynamodb_endpoint_url:
+        raise SystemExit("Set DYNAMODB_ENDPOINT_URL. This is only for laptops.")
+    create_local_table(
+        create_client(settings.aws_region, settings.dynamodb_endpoint_url),
+        settings.dynamodb_table_name,
+    )

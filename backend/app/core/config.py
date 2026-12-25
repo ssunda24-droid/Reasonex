@@ -24,6 +24,10 @@ class Settings(BaseSettings):
     valkey_port: int = 6379
     valkey_tls: bool = False  # True on AWS, to encrypt the connection
 
+    # ---------- DynamoDB ----------
+    dynamodb_table_name: str = "reasonex"
+    dynamodb_endpoint_url: str | None = None  # only set for the local copy
+
     # ---------- Cache rules ----------
     # How similar two questions must be to share an answer (1.0 = same meaning).
     similarity_threshold: float = Field(default=0.80, ge=0, le=1)

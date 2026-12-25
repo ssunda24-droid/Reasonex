@@ -1,5 +1,13 @@
 # Programs we run on our laptops. AWS does not use this file.
 services:
+  # Practice copy of DynamoDB. Data is lost when the container is removed.
+  dynamodb:
+    image: amazon/dynamodb-local:3.3.2
+    # sharedDb: every region sees the same data, like our global table on AWS.
+    command: -jar DynamoDBLocal.jar -sharedDb -inMemory
+    ports:
+      - "127.0.0.1:8001:8000" # 8000 on the laptop is left free for the API
+
   # The cache. On AWS, ElastiCache does this job.
   valkey:
     # "bundle" includes the vector search we need
@@ -13,11 +21,3 @@ services:
       interval: 5s
       timeout: 3s
       retries: 5
-
-  # Practice copy of DynamoDB. Data is lost when the container is removed.
-  dynamodb:
-    image: amazon/dynamodb-local:3.3.2
-    # sharedDb: every region sees the same data, like our global table on AWS.
-    command: -jar DynamoDBLocal.jar -sharedDb -inMemory
-    ports:
-      - "127.0.0.1:8001:8000" # 8000 on the laptop is left free for the API
