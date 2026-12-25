@@ -38,7 +38,9 @@ def _list_items[Item: (CacheEntry, RequestMetric)](
     for page in pages:
         for item in page["Items"]:
             try:
-                yield item_type.model_validate_json(item["data"]["S"])
+                # No data at all is read as empty text, which is also unreadable.
+                data = item.get("data", {}).get("S", "")
+                yield item_type.model_validate_json(data)
             except ValidationError as error:
                 # One damaged item must not stop the others being read.
                 # Log only the problem, not the saved question and answer.

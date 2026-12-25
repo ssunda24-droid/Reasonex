@@ -79,8 +79,10 @@ def test_damaged_entry_is_logged_and_the_rest_are_returned(client, table, caplog
             "data": {"S": '{"answer": "secret"}'},
         },
     )
+    client.put_item(TableName=table, Item={"pk": {"S": "CACHE"}, "sk": {"S": "empty"}})
     assert list(repository.list_entries()) == [good]
     assert "damaged" in caplog.text
+    assert "empty" in caplog.text
     assert "secret" not in caplog.text
 
 

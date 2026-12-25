@@ -7,10 +7,14 @@ from botocore.exceptions import (
     EndpointConnectionError,
     ReadTimeoutError,
 )
+from fastapi import FastAPI
 from fastapi.testclient import TestClient
+from valkey.exceptions import ConnectionError as ValkeyConnectionError
 
-from app.contracts.schemas import ErrorResponse, MetricsTotals
+from app.contracts.schemas import ChatRequest, ErrorResponse, MetricsTotals
+from app.core.exceptions import add_exception_handlers
 from app.main import app
+from app.recovery.rebuild import RebuildAlreadyRunningError
 
 TOTALS = MetricsTotals(
     total_requests=7,
@@ -55,6 +59,7 @@ def test_metrics_returns_the_totals():
             503,
             "unavailable",
         ),
+        (ValkeyConnectionError("secret"), 503, "unavailable"),
         (RuntimeError("secret"), 500, "internal_error"),
     ],
 )
@@ -77,3 +82,36 @@ def test_unknown_address_returns_404(method, path):
     response = client.request(method, path)
     assert response.status_code == 404
     assert ErrorResponse.model_validate_json(response.text).error.code == "not_found"
+
+
+def test_rebuild_already_running_returns_409():
+    app.state.metrics_reader = FakeReader(RebuildAlreadyRunningError())
+    response = client.get("/v1/metrics")
+    assert response.status_code == 409
+    detail = ErrorResponse.model_validate_json(response.text).error
+    assert detail.code == "rebuild_running"
+
+
+@pytest.mark.parametrize(
+    ("body", "status", "code"),
+    [
+        (b'{"question": ', 400, "bad_request"),  # cut off
+        (b'{"question": "\xff"}', 400, "bad_request"),  # not readable text
+        (b"{}", 422, "invalid_input"),
+        (b'{"question": "  "}', 422, "invalid_input"),
+        (b'{"question": 5}', 422, "invalid_input"),
+    ],
+)
+def test_bad_input_uses_the_agreed_error_shape(body, status, code):
+    # No real endpoint takes input yet, so use a small one with the same handlers.
+    small_app = FastAPI()
+    add_exception_handlers(small_app)
+
+    @small_app.post("/ask")
+    def ask(question: ChatRequest) -> None: ...
+
+    response = TestClient(small_app).post(
+        "/ask", content=body, headers={"Content-Type": "application/json"}
+    )
+    assert response.status_code == status
+    assert ErrorResponse.model_validate_json(response.text).error.code == code
