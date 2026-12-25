@@ -73,7 +73,7 @@ backend/app/contracts/
 - [ ] Implement the cache rebuild endpoint.
 - [ ] Implement aggregate metrics retrieval with the shared analytics module.
 
-### Phase 3 — AWS deployment
+### Phases 3 and 4 — AWS deployment (Virginia, then Oregon)
 
 - [ ] Create the DynamoDB Terraform module.
 - [ ] Configure a Global Table with replicas in Virginia and Oregon.
@@ -83,7 +83,7 @@ backend/app/contracts/
 - [ ] Verify records written in Virginia become available in Oregon.
 - [ ] Reconstruct Oregon's Valkey cache from replicated records.
 
-### Phase 4 — Frontend
+### Phase 5 — Web page
 
 - [ ] Build the Metrics component using React and JavaScript.
 - [ ] Connect the component to `/v1/metrics`.
@@ -112,7 +112,6 @@ Persist the information required to reconstruct a cache entry without calling Be
 | Attribute | Purpose |
 | --- | --- |
 | Cache ID | Unique cache entry identifier |
-| Customer ID | Customer isolation |
 | Question | Original question |
 | Answer | Previously generated response |
 | Embedding | Saved vector |
@@ -189,7 +188,7 @@ Use sample embeddings and mock Valkey implementations until Member 1's cache imp
 - [ ] Records written in Virginia become available in Oregon.
 - [ ] Request metrics are aggregated without double-counting.
 
-## Metrics to contribute
+## Metrics to contribute (Phase 6)
 
 | Metric | Measurement |
 | --- | --- |

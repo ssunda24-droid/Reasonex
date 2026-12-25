@@ -12,7 +12,10 @@ from app.contracts.schemas import (
     CacheMatch,
     CacheScope,
     EmbeddingResult,
+    FailureSwitchState,
     GenerationResult,
+    MetricsTotals,
+    RebuildResult,
     RequestMetric,
 )
 
@@ -86,4 +89,35 @@ class MetricsRecorder(Protocol):
 
     def record(self, metric: RequestMetric) -> None:
         """Save the result of one chat request, for the totals on the page."""
+        ...
+
+
+class MetricsReader(Protocol):
+    """Adds up the saved request metrics. Built by Member 2."""
+
+    def totals(self) -> MetricsTotals:
+        """Return totals for both regions, counting each request only once."""
+        ...
+
+
+class CacheRebuilder(Protocol):
+    """Reloads this region's Valkey from DynamoDB. Built by Member 2."""
+
+    def rebuild(self) -> RebuildResult:
+        """Restore valid entries without calling Bedrock. Safe to run twice.
+
+        Raises an error that becomes a 409 if a rebuild is already running.
+        """
+        ...
+
+
+class FailureSwitch(Protocol):
+    """This region's failure switch. Storage built by Member 2, used by Member 3."""
+
+    def is_enabled(self) -> bool:
+        """Return True if this region should act as if it is down."""
+        ...
+
+    def set_enabled(self, enabled: bool) -> FailureSwitchState:
+        """Turn the switch on or off for every app copy in this region only."""
         ...

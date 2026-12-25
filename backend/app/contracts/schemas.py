@@ -1,13 +1,14 @@
 """Data shapes shared by all three members. Change only after team agreement."""
 
 from enum import StrEnum
-from typing import Annotated, Self
+from typing import Annotated, Literal, Self
 
 from pydantic import (
     AwareDatetime,
     BaseModel,
     ConfigDict,
     Field,
+    StrictBool,
     StringConstraints,
     model_validator,
 )
@@ -131,3 +132,89 @@ class RequestMetric(Contract):
     net_cost_saved: float  # baseline minus what we paid, can be negative on a miss
     region: str
     timestamp: AwareDatetime
+
+
+class MetricsTotals(Contract):
+    """Totals for the web page, added up across all app copies and both regions."""
+
+    total_requests: int = Field(ge=0)
+    exact_hits: int = Field(ge=0)
+    semantic_hits: int = Field(ge=0)
+    misses: int = Field(ge=0)
+    bypasses: int = Field(ge=0)
+    average_response_time_ms: float = Field(ge=0)  # 0 when there are no requests
+    net_cost_saved: float  # estimate in US dollars, can be negative
+
+    @model_validator(mode="after")
+    def check_total(self) -> Self:
+        parts = self.exact_hits + self.semantic_hits + self.misses + self.bypasses
+        if parts != self.total_requests:
+            raise ValueError("total_requests must equal hits + misses + bypasses")
+        return self
+
+
+# ---------- Cache rebuild ----------
+
+
+class RebuildResult(Contract):
+    """What happened when we reloaded Valkey from DynamoDB."""
+
+    region: NonEmptyText  # the region whose cache was rebuilt
+    restored: int = Field(ge=0)
+    skipped: int = Field(ge=0)  # expired, or made with a different embedding model
+    failed: int = Field(ge=0)
+    duration_ms: float = Field(ge=0)
+
+
+# ---------- Health and failure switch ----------
+
+
+class HealthResponse(Contract):
+    """Sent by /live and /health when they return 200."""
+
+    status: Literal["ok"] = "ok"
+    region: NonEmptyText
+
+
+class FailureSwitchRequest(Contract):
+    """Turns the switch on or off in the region that receives the request."""
+
+    enabled: StrictBool  # must be true or false, so "yes" or 1 is rejected
+
+
+class FailureSwitchState(Contract):
+    """The switch for one region. All app copies in that region share it."""
+
+    region: NonEmptyText
+    enabled: bool
+
+
+# ---------- Errors ----------
+
+
+class ErrorCode(StrEnum):
+    """Short codes, so the web page can show the right message."""
+
+    BAD_REQUEST = "bad_request"  # 400
+    UNAUTHORIZED = "unauthorized"  # 401
+    NOT_FOUND = "not_found"  # 404
+    REBUILD_RUNNING = "rebuild_running"  # 409
+    QUESTION_TOO_LONG = "question_too_long"  # 413
+    INVALID_INPUT = "invalid_input"  # 422
+    TOO_MANY_REQUESTS = "too_many_requests"  # 429
+    INTERNAL_ERROR = "internal_error"  # 500
+    AI_ERROR = "ai_error"  # 502
+    UNAVAILABLE = "unavailable"  # 503
+    TIMEOUT = "timeout"  # 504
+
+
+class ErrorDetail(Contract):
+    code: ErrorCode
+    message: NonEmptyText  # safe to show to the user, never AWS details
+    request_id: str
+
+
+class ErrorResponse(Contract):
+    """Every error from every endpoint looks like this."""
+
+    error: ErrorDetail
