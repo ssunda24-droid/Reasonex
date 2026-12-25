@@ -1,3 +1,4 @@
+# Programs we run on our laptops. AWS does not use this file.
 services:
   # Practice copy of DynamoDB. Data is lost when the container is removed.
   dynamodb:
@@ -6,8 +7,7 @@ services:
     command: -jar DynamoDBLocal.jar -sharedDb -inMemory
     ports:
       - "127.0.0.1:8001:8000" # 8000 on the laptop is left free for the API
-# Programs we run on our laptops. AWS does not use this file.
-services:
+
   # The cache. On AWS, ElastiCache does this job.
   valkey:
     # "bundle" includes the vector search we need
