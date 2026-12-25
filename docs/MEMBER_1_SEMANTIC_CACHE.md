@@ -66,14 +66,14 @@ benchmarks/
 - [ ] Implement exact-match lookup before embedding generation.
 - [ ] Implement semantic search using cosine similarity.
 - [ ] Make the similarity threshold and TTL configurable.
-- [ ] Implement customer, model and language isolation.
-- [ ] Implement time-sensitive question detection and cache bypass.
+- [ ] Keep cached answers separate by AI model and language.
+- [ ] Detect time-sensitive and personal questions and bypass the cache.
 - [ ] Implement distributed locking for concurrent identical requests.
 - [ ] Implement query orchestration.
 - [ ] Integrate Member 2's persistence interface.
 - [ ] Record request metrics using the shared analytics interface.
 
-### Phase 3 — AWS deployment
+### Phases 3 and 4 — AWS deployment (Virginia, then Oregon)
 
 - [ ] Verify the selected Bedrock models are available in both regions.
 - [ ] Verify the selected ElastiCache engine and node type support vector search.
@@ -82,7 +82,7 @@ benchmarks/
 - [ ] Coordinate regional networking and ECS integration with Member 3.
 - [ ] Verify cache behavior in both AWS regions.
 
-### Phase 4 — Frontend
+### Phase 5 — Web page
 
 - [ ] Build the Playground component using React and JavaScript.
 - [ ] Connect the component to the chat endpoint.
@@ -101,9 +101,9 @@ The endpoint accepts a question and returns a cached or generated answer accordi
 ## Cache rules
 
 - Perform exact-match lookup before generating embeddings.
-- Filter semantic matches by customer, model and language.
+- Filter semantic matches by AI model and language.
 - Never reuse expired or incompatible cache entries.
-- Bypass cache lookup and insertion for time-sensitive questions.
+- Bypass cache lookup and insertion for time-sensitive and personal questions.
 - On a cache miss, acquire a distributed lock and recheck the cache before generating an answer.
 - Release locks safely, including when an error occurs.
 - If Valkey is unavailable, follow the cache bypass rules in `AGENTS.md`.
@@ -128,13 +128,14 @@ Use mock persistence and metrics implementations until the real implementations 
 - [ ] A paraphrased question produces a semantic hit.
 - [ ] An unrelated question produces a miss.
 - [ ] Expired entries are not reused.
-- [ ] Entries are isolated by customer, model and language.
+- [ ] Answers are not reused across AI models or languages.
 - [ ] Time-sensitive questions bypass the cache.
+- [ ] Personal questions bypass the cache.
 - [ ] Ten concurrent identical cacheable requests within one region produce only one successful answer-generation call under normal operating conditions.
 - [ ] Valkey failure triggers the configured fallback behavior.
 - [ ] Bedrock failures return the correct error response.
 
-## Metrics to contribute
+## Metrics to contribute (Phase 6)
 
 | Metric | Measurement |
 | --- | --- |

@@ -139,7 +139,7 @@ Route 53 directs traffic to the primary region while it is healthy and switches 
 - [ ] Verify traffic eventually returns to Virginia.
 - [ ] Record observed recovery and failback times.
 
-### Phase 6 — Frontend and Amplify
+### Phase 5 — Web page and Amplify
 
 - [ ] Build the RegionStatus component using React and JavaScript.
 - [ ] Display the region returned by the chat API.
@@ -216,7 +216,7 @@ Infrastructure modules can be developed before the backend implementation is com
 - [ ] Disabling the failure switch allows traffic to return to Virginia.
 - [ ] Admin endpoints reject unauthorized requests.
 
-## Metrics to contribute
+## Metrics to contribute (Phase 6)
 
 | Metric | Measurement |
 | --- | --- |
