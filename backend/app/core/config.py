@@ -1,0 +1,37 @@
+"""All settings in one place. Values come from environment variables or .env."""
+
+from functools import lru_cache
+
+from pydantic import Field
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    # Read the .env file in the main reasonex folder. AWS uses real variables instead.
+    model_config = SettingsConfigDict(env_file="../.env", extra="ignore")
+
+    # ---------- AWS ----------
+    aws_region: str = "us-east-1"
+
+    # ---------- AI models (must be the same in both regions) ----------
+    embedding_model_id: str = "amazon.titan-embed-text-v2:0"
+    embedding_dimensions: int = 1024  # how many numbers are in each embedding
+    text_model_id: str  # no default, so the app stops if we forget to set it
+    answer_language: str = "en"
+
+    # ---------- Valkey ----------
+    valkey_host: str = "localhost"
+    valkey_port: int = 6379
+    valkey_tls: bool = False  # True on AWS, to encrypt the connection
+
+    # ---------- Cache rules ----------
+    # How similar two questions must be to share an answer (1.0 = same meaning).
+    similarity_threshold: float = Field(default=0.80, ge=0, le=1)
+    cache_ttl_seconds: int = Field(default=86_400, gt=0)  # keep answers for 1 day
+    max_question_length: int = Field(default=2_000, gt=0)  # longer returns 413
+
+
+@lru_cache
+def get_settings() -> Settings:
+    """Read the settings once, then reuse them."""
+    return Settings()
