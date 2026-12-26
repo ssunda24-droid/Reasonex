@@ -4,6 +4,9 @@ import logging
 import time
 from datetime import UTC, datetime
 
+from valkey.exceptions import ConnectionError as ValkeyConnectionError
+from valkey.exceptions import TimeoutError as ValkeyTimeoutError
+
 from app.contracts.interfaces import CacheRepository, CacheStore, LockManager
 from app.contracts.schemas import RebuildResult
 
@@ -67,6 +70,10 @@ class ValkeyCacheRebuilder:
                 # cache_id replaces any existing copy.
                 self._store.save(entry)
                 restored += 1
+            except ValkeyConnectionError, ValkeyTimeoutError:
+                # Valkey is gone, so waiting for every other answer is pointless.
+                # The API returns 503, and running the rebuild again is safe.
+                raise
             except Exception:
                 # One failed write must not stop the others being restored.
                 logger.exception("Could not restore cache entry %s", entry.cache_id)
