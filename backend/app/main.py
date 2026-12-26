@@ -2,13 +2,14 @@
 
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI
 
-from app.api import metrics
+from app.api import cache, metrics
 from app.cache.client import ValkeyCacheStore, connect
 from app.cache.locking import ValkeyLockManager
 from app.core.config import get_settings
 from app.core.exceptions import add_exception_handlers
+from app.core.security import require_admin_key
 from app.persistence.dynamodb import create_client
 from app.persistence.repository import DynamoCacheRepository, DynamoMetricsReader
 from app.recovery.rebuild import ValkeyCacheRebuilder
@@ -39,4 +40,4 @@ async def lifespan(app: FastAPI):
 app = FastAPI(title="Reasonex", lifespan=lifespan)
 add_exception_handlers(app)
 app.include_router(metrics.router)
-# Add cache.router here only together with the admin key check from core/security.py.
+app.include_router(cache.router, dependencies=[Depends(require_admin_key)])

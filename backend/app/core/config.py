@@ -8,10 +8,16 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 class Settings(BaseSettings):
     # Read the .env file in the main reasonex folder. AWS uses real variables instead.
-    model_config = SettingsConfigDict(env_file="../.env", extra="ignore")
+    # Startup errors must not print the values, because one of them is the admin key.
+    model_config = SettingsConfigDict(
+        env_file="../.env", extra="ignore", hide_input_in_errors=True
+    )
 
     # ---------- AWS ----------
     aws_region: str = "us-east-1"
+
+    # ---------- Admin ----------
+    admin_key: str = Field(min_length=1)  # no default, so the app stops without it
 
     # ---------- AI models (must be the same in both regions) ----------
     embedding_model_id: str = "amazon.titan-embed-text-v2:0"

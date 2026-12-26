@@ -11,13 +11,13 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from valkey.exceptions import ConnectionError as ValkeyConnectionError
 
-from app.api import cache
 from app.contracts.schemas import (
     ChatRequest,
     ErrorResponse,
     MetricsTotals,
     RebuildResult,
 )
+from app.core.config import Settings, get_settings
 from app.core.exceptions import add_exception_handlers
 from app.main import app
 from app.recovery.rebuild import RebuildAlreadyRunningError
@@ -100,26 +100,39 @@ class FakeRebuilder:
         return self.result
 
 
-def call_rebuild(result):
-    # The real app adds this route together with the admin key check.
-    small_app = FastAPI()
-    add_exception_handlers(small_app)
-    small_app.include_router(cache.router)
-    small_app.state.cache_rebuilder = FakeRebuilder(result)
-    return TestClient(small_app).post("/v1/cache/rebuild")
+REBUILT = RebuildResult(
+    region="us-west-2", restored=40, skipped=3, failed=0, duration_ms=910.4
+)
 
 
-def test_rebuild_returns_the_summary():
-    result = RebuildResult(
-        region="us-west-2", restored=40, skipped=3, failed=0, duration_ms=910.4
-    )
-    response = call_rebuild(result)
+@pytest.fixture
+def admin_key():
+    settings = Settings(_env_file=None, text_model_id="model-1", admin_key="right")
+    app.dependency_overrides[get_settings] = lambda: settings
+    yield {"X-Admin-Key": "right"}
+    app.dependency_overrides.clear()
+
+
+def test_rebuild_returns_the_summary(admin_key):
+    app.state.cache_rebuilder = FakeRebuilder(REBUILT)
+    response = client.post("/v1/cache/rebuild", headers=admin_key)
     assert response.status_code == 200
-    assert response.json() == result.model_dump()
+    assert response.json() == REBUILT.model_dump()
 
 
-def test_rebuild_already_running_returns_409():
-    response = call_rebuild(RebuildAlreadyRunningError())
+@pytest.mark.parametrize("key", [None, "", "wrong", "Right", "right2", b"\xff\xe9"])
+def test_rebuild_without_the_right_key_returns_401(admin_key, key):
+    # Reaching the rebuild would give a 500, so a 401 proves that it never started.
+    app.state.cache_rebuilder = FakeRebuilder(RuntimeError())
+    headers = {} if key is None else {"X-Admin-Key": key}
+    response = client.post("/v1/cache/rebuild", headers=headers)
+    assert response.status_code == 401
+    assert ErrorResponse.model_validate_json(response.text).error.code == "unauthorized"
+
+
+def test_rebuild_already_running_returns_409(admin_key):
+    app.state.cache_rebuilder = FakeRebuilder(RebuildAlreadyRunningError())
+    response = client.post("/v1/cache/rebuild", headers=admin_key)
     assert response.status_code == 409
     detail = ErrorResponse.model_validate_json(response.text).error
     assert detail.code == "rebuild_running"

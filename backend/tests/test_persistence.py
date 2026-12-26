@@ -5,9 +5,14 @@ from datetime import UTC, datetime
 from uuid import uuid4
 
 import pytest
+from fastapi.testclient import TestClient
 from test_contracts import make_entry
+from valkey.exceptions import ConnectionError as ValkeyConnectionError
 
+from app.cache.client import connect
 from app.contracts.schemas import CacheStatus, RequestMetric
+from app.core.config import get_settings
+from app.main import app
 from app.persistence.dynamodb import create_client, create_local_table
 from app.persistence.repository import (
     DynamoCacheRepository,
@@ -160,3 +165,40 @@ def test_failure_switch_affects_only_its_own_region(client, table):
 
     virginia.set_enabled(False)
     assert not virginia_second_copy.is_enabled()
+
+
+@pytest.fixture
+def settings(table, monkeypatch):
+    """Settings for the real app, using this test's own table."""
+    monkeypatch.setenv("AWS_REGION", "us-west-2")
+    monkeypatch.setenv("TEXT_MODEL_ID", "model-1")
+    monkeypatch.setenv("ADMIN_KEY", "test-key")
+    monkeypatch.setenv("VALKEY_HOST", "localhost")
+    monkeypatch.setenv("DYNAMODB_ENDPOINT_URL", "http://localhost:8001")
+    monkeypatch.setenv("DYNAMODB_TABLE_NAME", table)
+    get_settings.cache_clear()
+    yield get_settings()
+    get_settings.cache_clear()
+
+
+def test_real_app_restores_a_saved_answer(client, table, settings):
+    """Also needs Valkey. Checks that app/main.py connects everything correctly."""
+    valkey = connect(settings)
+    try:
+        valkey.ping()
+    except ValkeyConnectionError:
+        pytest.skip("Valkey is off. Run: docker compose up -d --wait")
+    entry = make_entry(
+        cache_id=f"test-{uuid4()}",
+        embedding=[0.1] * settings.embedding_dimensions,
+        embedding_dimensions=settings.embedding_dimensions,
+        embedding_model=settings.embedding_model_id,
+    )
+    DynamoCacheRepository(client, table).save(entry)
+
+    with TestClient(app) as api:  # "with" runs the real startup code
+        response = api.post("/v1/cache/rebuild", headers={"X-Admin-Key": "test-key"})
+
+    assert response.status_code == 200
+    assert (response.json()["region"], response.json()["restored"]) == ("us-west-2", 1)
+    assert valkey.delete(f"answer:{entry.cache_id}") == 1  # it really was in Valkey
