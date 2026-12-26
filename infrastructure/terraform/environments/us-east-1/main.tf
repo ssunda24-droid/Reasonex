@@ -1,5 +1,6 @@
 # actual call to out network module is here.
 
+# data - read information from existing AWS infrastructure
 data "aws_availability_zones" "available" {
   state = "available"
 
@@ -8,6 +9,8 @@ data "aws_availability_zones" "available" {
     values = ["availability-zone"]
   }
 }
+
+# module - instantiate a reusable terraform configuration.
 
 module "networking" {
   source = "../../modules/networking"
