@@ -1,0 +1,7 @@
+# Things both regions share. They are created once, with their own Terraform state.
+
+module "dynamodb" {
+  source = "../../modules/dynamodb"
+
+  table_name = var.table_name
+}
