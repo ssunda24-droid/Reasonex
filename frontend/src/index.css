@@ -134,3 +134,14 @@ dd {
   color: var(--problem);
   font-weight: 600;
 }
+
+/* ---------- Totals ---------- */
+.metrics {
+  margin-top: 32px;
+  padding-top: 24px;
+  border-top: 1px solid var(--line);
+}
+
+.metrics h2 {
+  font-size: 20px;
+}

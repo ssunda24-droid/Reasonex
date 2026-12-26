@@ -44,3 +44,7 @@ export function askQuestion(question) {
     body: JSON.stringify({ question }),
   })
 }
+
+export function getMetrics() {
+  return callApi('/v1/metrics')
+}

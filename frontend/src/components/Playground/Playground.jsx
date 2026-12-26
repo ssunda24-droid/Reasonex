@@ -6,7 +6,7 @@ import Answer from './Answer.jsx'
 
 const EXAMPLES = ['What is RAG?', 'Can you explain RAG?', 'What is the weather today?']
 
-export default function Playground() {
+export default function Playground({ onAnswer }) {
   const [question, setQuestion] = useState('')
   const [result, setResult] = useState(null) // the last answer from the backend
   const [error, setError] = useState('') // the message to show if it failed
@@ -19,6 +19,7 @@ export default function Playground() {
     setError('')
     try {
       setResult(await askQuestion(question))
+      onAnswer()
     } catch (problem) {
       setError(problem.message)
     } finally {
