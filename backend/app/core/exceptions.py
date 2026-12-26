@@ -15,6 +15,7 @@ from fastapi.responses import JSONResponse
 from valkey.exceptions import ValkeyError
 
 from app.contracts.schemas import ErrorCode, ErrorDetail, ErrorResponse
+from app.core.rate_limit import TooManyRequestsError
 from app.core.security import UnauthorizedError
 from app.inference.bedrock import AiError, AiTimeoutError
 from app.inference.gateway import QuestionTooLongError
@@ -40,6 +41,11 @@ QUESTION_TOO_LONG = (
     ErrorCode.QUESTION_TOO_LONG,
     "Your question is too long. Please make it shorter.",
 )
+TOO_MANY_REQUESTS = (
+    429,
+    ErrorCode.TOO_MANY_REQUESTS,
+    "There have been too many questions. Please try again later.",
+)
 AI_ERROR = (
     502,
     ErrorCode.AI_ERROR,
@@ -61,6 +67,7 @@ ERRORS = {
     UnauthorizedError: UNAUTHORIZED,
     RebuildAlreadyRunningError: REBUILD_RUNNING,
     QuestionTooLongError: QUESTION_TOO_LONG,
+    TooManyRequestsError: TOO_MANY_REQUESTS,
     AiError: AI_ERROR,
     AiTimeoutError: TIMEOUT,
     ConnectTimeoutError: TIMEOUT,
@@ -98,6 +105,12 @@ def _make_handler(status: int, code: ErrorCode, message: str):
         body = ErrorResponse(
             error=ErrorDetail(code=code, message=message, request_id=request_id)
         )
-        return JSONResponse(body.model_dump(mode="json"), status_code=status)
+        # Tells the caller how many seconds to wait. Only a 429 has this.
+        wait = getattr(error, "retry_after", None)
+        return JSONResponse(
+            body.model_dump(mode="json"),
+            status_code=status,
+            headers={"Retry-After": str(wait)} if wait else None,
+        )
 
     return handle

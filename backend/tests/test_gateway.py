@@ -16,6 +16,7 @@ from app.contracts.schemas import (
     GenerationResult,
 )
 from app.core.config import Settings
+from app.core.rate_limit import limit_questions
 from app.inference import gateway as gateway_module
 from app.inference.bedrock import AiError, AiTimeoutError
 from app.inference.gateway import ChatGateway
@@ -131,6 +132,14 @@ def ai():
 @pytest.fixture
 def database():
     return FakeDatabase()
+
+
+@pytest.fixture
+def no_rate_limit():
+    # The rate limit has its own tests in test_rate_limit.py.
+    app.dependency_overrides[limit_questions] = lambda: None
+    yield
+    app.dependency_overrides.clear()
 
 
 @pytest.fixture
@@ -255,14 +264,16 @@ def test_every_question_is_recorded(gateway, database):
         ({"question": "What is RAG?", "language": "fr"}, 422),
     ],
 )
-def test_chat_address_gives_the_right_status_code(gateway, database, body, status):
+def test_chat_address_gives_the_right_status_code(
+    gateway, database, no_rate_limit, body, status
+):
     app.state.chat_gateway = gateway
     response = TestClient(app).post("/v1/chat/completions", json=body)
     assert response.status_code == status
     assert len(database.entries) == len(database.metrics) == (status == 200)
 
 
-def test_llm_failure_returns_502(gateway, ai):
+def test_llm_failure_returns_502(gateway, ai, no_rate_limit):
     ai.error = AiError()
     app.state.chat_gateway = gateway
     response = TestClient(app).post(
