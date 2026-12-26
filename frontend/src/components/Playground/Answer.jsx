@@ -1,4 +1,5 @@
 // Shows one answer, and where it came from.
+import showDollars from '../shared/showDollars.js'
 
 // What each cache status means, in simple words.
 const STATUSES = {
@@ -17,11 +18,6 @@ function showBold(text) {
   return text
     .split(BOLD)
     .map((piece, index) => (index % 2 ? <strong key={index}>{piece}</strong> : piece))
-}
-
-// Savings are tiny, so show many digits. A minus means we paid more than we saved.
-function showDollars(amount) {
-  return `${amount < 0 ? '-' : ''}$${Math.abs(amount).toFixed(7)}`
 }
 
 export default function Answer({ result }) {
