@@ -4,12 +4,13 @@ import logging
 from contextlib import asynccontextmanager
 
 from fastapi import Depends, FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 from valkey.exceptions import ValkeyError
 
 from app.api import cache, chat, health, metrics
 from app.cache.client import ValkeyCacheStore, connect
 from app.cache.locking import ValkeyLockManager
-from app.core.config import get_settings
+from app.core.config import WebSettings, get_settings
 from app.core.exceptions import add_exception_handlers
 from app.core.security import require_admin_key
 from app.inference.bedrock import BedrockAnswerGenerator, create_bedrock_client
@@ -72,6 +73,13 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(title="Reasonex", lifespan=lifespan)
+# Lets our web page call the API from the browser. Other websites are refused.
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=WebSettings().allowed_origins,
+    allow_methods=["GET", "POST"],
+    allow_headers=["Content-Type"],
+)
 add_exception_handlers(app)
 app.include_router(health.router)
 app.include_router(chat.router)
