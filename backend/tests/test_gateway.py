@@ -16,7 +16,8 @@ from app.contracts.schemas import (
     GenerationResult,
 )
 from app.core.config import Settings
-from app.inference.bedrock import AiError
+from app.inference import gateway as gateway_module
+from app.inference.bedrock import AiError, AiTimeoutError
 from app.inference.gateway import ChatGateway
 from app.main import app
 
@@ -190,6 +191,36 @@ def test_ten_identical_questions_make_one_llm_call(gateway, ai):
     assert statuses.count(CacheStatus.MISS) == 1
 
 
+def test_identical_questions_fail_together_after_one_failed_llm_call(gateway, ai):
+    ai.error = AiError()
+
+    def ask(_):
+        with pytest.raises(AiError):
+            gateway.answer("What is RAG?")
+
+    with ThreadPoolExecutor(max_workers=10) as pool:
+        list(pool.map(ask, range(10)))
+    assert ai.llm_calls == 1
+    assert gateway.locks.held == set()
+
+
+def test_waiting_for_another_request_has_a_limit(gateway, ai, monkeypatch):
+    monkeypatch.setattr(gateway_module, "WAIT_SECONDS", 0.2)
+    monkeypatch.setattr(gateway.locks, "acquire", lambda name, ttl_seconds: None)
+    with pytest.raises(AiTimeoutError):
+        gateway.answer("What is RAG?")
+    assert ai.llm_calls == 0
+
+
+def test_permanent_saves_wait_until_after_the_reply(gateway, database):
+    tasks = []
+    gateway.answer("What is RAG?", later=lambda *task: tasks.append(task))
+    assert database.entries == database.metrics == []
+    for task, *values in tasks:
+        task(*values)
+    assert len(database.entries) == len(database.metrics) == 1
+
+
 def test_valkey_down_still_gives_an_answer(gateway):
     gateway.store = gateway.locks = Broken(ValkeyConnectionError())
     assert gateway.answer("What is RAG?").cache_status == CacheStatus.BYPASS
@@ -224,10 +255,11 @@ def test_every_question_is_recorded(gateway, database):
         ({"question": "What is RAG?", "language": "fr"}, 422),
     ],
 )
-def test_chat_address_gives_the_right_status_code(gateway, body, status):
+def test_chat_address_gives_the_right_status_code(gateway, database, body, status):
     app.state.chat_gateway = gateway
     response = TestClient(app).post("/v1/chat/completions", json=body)
     assert response.status_code == status
+    assert len(database.entries) == len(database.metrics) == (status == 200)
 
 
 def test_llm_failure_returns_502(gateway, ai):

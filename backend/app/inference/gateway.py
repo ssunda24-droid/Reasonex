@@ -2,6 +2,7 @@
 
 import logging
 import time
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from uuid import uuid4
@@ -28,17 +29,22 @@ from app.contracts.schemas import (
     RequestMetric,
 )
 from app.core.config import Settings
-from app.inference.bedrock import AiTimeoutError
+from app.inference.bedrock import AiError, AiTimeoutError
 
 logger = logging.getLogger(__name__)
 
 # Longer than the slowest LLM call with its retries, so the lock does not end early.
 LOCK_SECONDS = 60
+WAIT_SECONDS = 20  # how long a request waits for another one's answer
 CHECK_AGAIN_SECONDS = 0.1  # how often a waiting request looks for the answer
 
 
 class QuestionTooLongError(Exception):
     """The question is over the limit. Becomes a 413."""
+
+
+def run_now(task: Callable, *values) -> None:
+    task(*values)
 
 
 @dataclass
@@ -52,6 +58,7 @@ class Result:
     embedding_cost: float = 0
     inference_cost: float = 0  # what we paid the LLM
     baseline_cost: float = 0  # what the LLM costs without a cache
+    new_entry: CacheEntry | None = None  # still has to be saved in DynamoDB
 
 
 class ChatGateway:
@@ -79,8 +86,12 @@ class ChatGateway:
             ai_model=settings.text_model_id, language=settings.answer_language
         )
 
-    def answer(self, question: str) -> ChatResponse:
-        """Answer the question and record what happened."""
+    def answer(self, question: str, later: Callable = run_now) -> ChatResponse:
+        """Answer the question and record what happened.
+
+        The API passes a "later" that runs the DynamoDB saves after the reply, so
+        a slow DynamoDB does not keep the user waiting.
+        """
         if len(question) > self.settings.max_question_length:
             raise QuestionTooLongError
         started = time.perf_counter()
@@ -107,7 +118,7 @@ class ChatGateway:
             - result.embedding_cost,
             region=self.settings.aws_region,
         )
-        self._record(response, result)
+        later(self._save_permanently, response, result)
         return response
 
     def _answer_with_cache(self, question: str) -> Result:
@@ -134,9 +145,10 @@ class ChatGateway:
     def _ask_llm_once(self, question: str, vector: list[float]) -> Result:
         """Ask the LLM, or wait for another request that is already asking."""
         cache_id = make_cache_id(self.scope, question)
-        give_up_at = time.monotonic() + LOCK_SECONDS
+        give_up_at = time.monotonic() + WAIT_SECONDS
 
         token = self.locks.acquire(cache_id, LOCK_SECONDS)
+        had_to_wait = token is None
         while token is None:
             # Someone else is asking the LLM. Wait, then look for their answer.
             if time.monotonic() > give_up_at:
@@ -152,17 +164,19 @@ class ChatGateway:
             entry = self.store.find_exact(self.scope, question)
             if entry:
                 return self._hit(CacheStatus.EXACT_HIT, entry, question)
+            if had_to_wait:
+                # Fail together. Otherwise every waiting request would try the LLM
+                # in turn, and the last one would wait for all of them.
+                raise AiError("The request we waited for got no answer")
 
             result = self._ask_llm(question, CacheStatus.MISS)
             entry = self._make_entry(cache_id, question, result.answer, vector)
             result.cache_id = cache_id
+            result.new_entry = entry
             # Save to Valkey before the lock is released, so waiting requests find it.
             self._save_to_valkey(entry)
         finally:
             self._release(cache_id, token)
-
-        # The slower, permanent copy. Other waiting requests do not need it.
-        self._save_to_dynamodb(entry)
         return result
 
     def _ask_llm(self, question: str, status: CacheStatus) -> Result:
@@ -203,6 +217,11 @@ class ChatGateway:
             self.store.save(entry)
         except ValkeyError:
             logger.exception("Could not save answer %s in Valkey", entry.cache_id)
+
+    def _save_permanently(self, response: ChatResponse, result: Result) -> None:
+        if result.new_entry:
+            self._save_to_dynamodb(result.new_entry)
+        self._record(response, result)
 
     def _save_to_dynamodb(self, entry: CacheEntry) -> None:
         try:
