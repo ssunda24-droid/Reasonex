@@ -46,6 +46,10 @@ class Settings(BaseSettings):
     cache_ttl_seconds: int = Field(default=86_400, gt=0)  # keep answers for 1 day
     max_question_length: int = Field(default=2_000, gt=0)  # longer returns 413
 
+    # ---------- Rate limit (over the limit returns 429) ----------
+    questions_per_minute: int = Field(default=10, gt=0)  # for each visitor
+    questions_per_day: int = Field(default=200, gt=0)  # everyone, in this region
+
 
 class WebSettings(BaseSettings):
     """Separate, because the app needs this before it starts. Nothing is required."""

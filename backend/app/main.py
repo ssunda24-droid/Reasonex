@@ -12,6 +12,7 @@ from app.cache.client import ValkeyCacheStore, connect
 from app.cache.locking import ValkeyLockManager
 from app.core.config import WebSettings, get_settings
 from app.core.exceptions import add_exception_handlers
+from app.core.rate_limit import RateLimiter
 from app.core.security import require_admin_key
 from app.inference.bedrock import BedrockAnswerGenerator, create_bedrock_client
 from app.inference.embeddings import BedrockEmbedder
@@ -57,6 +58,7 @@ async def lifespan(app: FastAPI):
         embedding_model=settings.embedding_model_id,
         embedding_dimensions=settings.embedding_dimensions,
     )
+    app.state.rate_limiter = RateLimiter(valkey, settings)
     bedrock = create_bedrock_client(settings.aws_region)
     app.state.chat_gateway = ChatGateway(
         settings=settings,

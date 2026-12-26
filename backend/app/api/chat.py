@@ -1,13 +1,14 @@
 """POST /v1/chat/completions: ask a question."""
 
-from fastapi import APIRouter, BackgroundTasks, Request
+from fastapi import APIRouter, BackgroundTasks, Depends, Request
 
 from app.contracts.schemas import ChatRequest, ChatResponse
+from app.core.rate_limit import limit_questions
 
 router = APIRouter()
 
 
-@router.post("/v1/chat/completions")
+@router.post("/v1/chat/completions", dependencies=[Depends(limit_questions)])
 def ask_question(
     body: ChatRequest, request: Request, after_reply: BackgroundTasks
 ) -> ChatResponse:
