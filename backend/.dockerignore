@@ -1,0 +1,6 @@
+# Leave everything out, except what the app needs. This keeps keys out too.
+*
+!app
+!pyproject.toml
+!uv.lock
+**/__pycache__
