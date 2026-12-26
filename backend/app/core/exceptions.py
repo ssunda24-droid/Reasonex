@@ -12,6 +12,7 @@ from botocore.exceptions import (
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
+from starlette.middleware.exceptions import ExceptionMiddleware
 from valkey.exceptions import ValkeyError
 
 from app.contracts.schemas import ErrorCode, ErrorDetail, ErrorResponse
@@ -83,6 +84,11 @@ def add_exception_handlers(app: FastAPI) -> None:
     for problem, (status, code, message) in ERRORS.items():
         app.add_exception_handler(problem, _make_handler(status, code, message))
     app.add_exception_handler(RequestValidationError, _handle_invalid_input)
+    # FastAPI answers unexpected errors outside the CORS step, so the browser would
+    # hide our message. This answers them inside it. main.py must add CORS after this.
+    app.add_middleware(
+        ExceptionMiddleware, handlers={Exception: _make_handler(*INTERNAL_ERROR)}
+    )
 
 
 async def _handle_invalid_input(

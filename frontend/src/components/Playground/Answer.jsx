@@ -8,10 +8,14 @@ const STATUSES = {
   bypass: ['Not cached', 'This question skipped the cache, so the AI wrote this answer.'],
 }
 
-// The AI marks bold text like **this**. Every second piece is the bold one.
+// The AI marks bold text like **this**. Stars in code, such as 2**3, are not bold:
+// real bold has no space just inside the stars, and no letter or number just outside.
+const BOLD = /(?<![\w*])\*\*(?=\S)(.+?)(?<=\S)\*\*(?![\w*])/
+
+// Splitting this way makes every second piece the bold one.
 function showBold(text) {
   return text
-    .split('**')
+    .split(BOLD)
     .map((piece, index) => (index % 2 ? <strong key={index}>{piece}</strong> : piece))
 }
 
