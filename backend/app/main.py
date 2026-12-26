@@ -7,7 +7,7 @@ from fastapi import Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from valkey.exceptions import ValkeyError
 
-from app.api import cache, chat, metrics
+from app.api import cache, chat, health, metrics
 from app.cache.client import ValkeyCacheStore, connect
 from app.cache.locking import ValkeyLockManager
 from app.core.config import WebSettings, get_settings
@@ -81,6 +81,7 @@ app.add_middleware(
     allow_headers=["Content-Type"],
 )
 add_exception_handlers(app)
+app.include_router(health.router)
 app.include_router(chat.router)
 app.include_router(metrics.router)
 app.include_router(cache.router, dependencies=[Depends(require_admin_key)])

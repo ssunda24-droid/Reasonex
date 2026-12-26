@@ -1,5 +1,7 @@
 """Uses a fake metrics reader, so nothing needs to be running."""
 
+from inspect import iscoroutinefunction
+
 import pytest
 from botocore.exceptions import (
     ClientError,
@@ -11,6 +13,7 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from valkey.exceptions import ConnectionError as ValkeyConnectionError
 
+from app.api import health
 from app.contracts.schemas import (
     ChatRequest,
     ErrorResponse,
@@ -98,6 +101,16 @@ class FakeRebuilder:
         if isinstance(self.result, Exception):
             raise self.result
         return self.result
+
+
+def test_live_is_always_200(monkeypatch):
+    settings = Settings(_env_file=None, text_model_id="model-1", admin_key="right")
+    monkeypatch.setattr(health, "get_settings", lambda: settings)
+    response = client.get("/live")
+    assert response.status_code == 200
+    assert response.json() == {"status": "ok", "region": settings.aws_region}
+    # A normal "def" would wait behind slow AI answers, and AWS would restart us.
+    assert iscoroutinefunction(health.live)
 
 
 REBUILT = RebuildResult(
