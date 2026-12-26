@@ -224,10 +224,20 @@ __marimo__/
 # Frontend
 node_modules/
 
-# Terraform (commit .terraform.lock.hcl, but never state, plans or secret values)
+# Terraform
 .terraform/
 *.tfstate
 *.tfstate.*
 *.tfplan
 *.tfvars
+*.tfvars.json
 !*.tfvars.example
+!*.tfvars.json.example
+
+# Ignore standalone child module lock files
+# Keep root environment lock files
+infrastructure/terraform/modules/**/.terraform.lock.hcl
+
+# Additional environment files
+.env.*
+!.env.example
