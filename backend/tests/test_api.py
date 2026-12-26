@@ -11,7 +11,13 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from valkey.exceptions import ConnectionError as ValkeyConnectionError
 
-from app.contracts.schemas import ChatRequest, ErrorResponse, MetricsTotals
+from app.api import cache
+from app.contracts.schemas import (
+    ChatRequest,
+    ErrorResponse,
+    MetricsTotals,
+    RebuildResult,
+)
 from app.core.exceptions import add_exception_handlers
 from app.main import app
 from app.recovery.rebuild import RebuildAlreadyRunningError
@@ -84,9 +90,36 @@ def test_unknown_address_returns_404(method, path):
     assert ErrorResponse.model_validate_json(response.text).error.code == "not_found"
 
 
+class FakeRebuilder:
+    def __init__(self, result):
+        self.result = result
+
+    def rebuild(self):
+        if isinstance(self.result, Exception):
+            raise self.result
+        return self.result
+
+
+def call_rebuild(result):
+    # The real app adds this route together with the admin key check.
+    small_app = FastAPI()
+    add_exception_handlers(small_app)
+    small_app.include_router(cache.router)
+    small_app.state.cache_rebuilder = FakeRebuilder(result)
+    return TestClient(small_app).post("/v1/cache/rebuild")
+
+
+def test_rebuild_returns_the_summary():
+    result = RebuildResult(
+        region="us-west-2", restored=40, skipped=3, failed=0, duration_ms=910.4
+    )
+    response = call_rebuild(result)
+    assert response.status_code == 200
+    assert response.json() == result.model_dump()
+
+
 def test_rebuild_already_running_returns_409():
-    app.state.metrics_reader = FakeReader(RebuildAlreadyRunningError())
-    response = client.get("/v1/metrics")
+    response = call_rebuild(RebuildAlreadyRunningError())
     assert response.status_code == 409
     detail = ErrorResponse.model_validate_json(response.text).error
     assert detail.code == "rebuild_running"
