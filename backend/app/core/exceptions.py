@@ -15,11 +15,16 @@ from fastapi.responses import JSONResponse
 from valkey.exceptions import ValkeyError
 
 from app.contracts.schemas import ErrorCode, ErrorDetail, ErrorResponse
+from app.core.rate_limit import TooManyRequestsError
+from app.core.security import UnauthorizedError
+from app.inference.bedrock import AiError, AiTimeoutError
+from app.inference.gateway import QuestionTooLongError
 from app.recovery.rebuild import RebuildAlreadyRunningError
 
 logger = logging.getLogger(__name__)
 
 BAD_REQUEST = (400, ErrorCode.BAD_REQUEST, "We could not read this request.")
+UNAUTHORIZED = (401, ErrorCode.UNAUTHORIZED, "The admin key is missing or wrong.")
 INVALID_INPUT = (
     422,
     ErrorCode.INVALID_INPUT,
@@ -31,6 +36,21 @@ REBUILD_RUNNING = (
     "A cache rebuild is already running. Please wait for it to finish.",
 )
 NOT_FOUND = (404, ErrorCode.NOT_FOUND, "This address does not exist.")
+QUESTION_TOO_LONG = (
+    413,
+    ErrorCode.QUESTION_TOO_LONG,
+    "Your question is too long. Please make it shorter.",
+)
+TOO_MANY_REQUESTS = (
+    429,
+    ErrorCode.TOO_MANY_REQUESTS,
+    "There have been too many questions. Please try again later.",
+)
+AI_ERROR = (
+    502,
+    ErrorCode.AI_ERROR,
+    "The AI could not answer this. Please try again.",
+)
 TIMEOUT = (504, ErrorCode.TIMEOUT, "This took too long. Please try again.")
 UNAVAILABLE = (
     503,
@@ -44,7 +64,12 @@ ERRORS = {
     400: BAD_REQUEST,
     404: NOT_FOUND,
     405: NOT_FOUND,  # right address, but for example POST instead of GET
+    UnauthorizedError: UNAUTHORIZED,
     RebuildAlreadyRunningError: REBUILD_RUNNING,
+    QuestionTooLongError: QUESTION_TOO_LONG,
+    TooManyRequestsError: TOO_MANY_REQUESTS,
+    AiError: AI_ERROR,
+    AiTimeoutError: TIMEOUT,
     ConnectTimeoutError: TIMEOUT,
     ReadTimeoutError: TIMEOUT,
     BotoCoreError: UNAVAILABLE,  # we could not reach AWS
@@ -80,6 +105,12 @@ def _make_handler(status: int, code: ErrorCode, message: str):
         body = ErrorResponse(
             error=ErrorDetail(code=code, message=message, request_id=request_id)
         )
-        return JSONResponse(body.model_dump(mode="json"), status_code=status)
+        # Tells the caller how many seconds to wait. Only a 429 has this.
+        wait = getattr(error, "retry_after", None)
+        return JSONResponse(
+            body.model_dump(mode="json"),
+            status_code=status,
+            headers={"Retry-After": str(wait)} if wait else None,
+        )
 
     return handle
