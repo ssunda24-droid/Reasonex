@@ -25,6 +25,12 @@ class Settings(BaseSettings):
     text_model_id: str  # no default, so the app stops if we forget to set it
     answer_language: str = "en"
 
+    # ---------- AI prices, in US dollars per one million tokens ----------
+    # Only used to estimate savings. Check them at aws.amazon.com/bedrock/pricing.
+    text_input_price: float = Field(default=0.33, ge=0)
+    text_output_price: float = Field(default=2.75, ge=0)
+    embedding_price: float = Field(default=0.02, ge=0)
+
     # ---------- Valkey ----------
     valkey_host: str = "localhost"
     valkey_port: int = 6379

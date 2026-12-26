@@ -1,0 +1,240 @@
+"""These tests use fakes for everything, so nothing needs to be running."""
+
+import threading
+import time
+from concurrent.futures import ThreadPoolExecutor
+
+import pytest
+from botocore.exceptions import EndpointConnectionError
+from fastapi.testclient import TestClient
+from valkey.exceptions import ConnectionError as ValkeyConnectionError
+
+from app.contracts.schemas import (
+    CacheMatch,
+    CacheStatus,
+    EmbeddingResult,
+    GenerationResult,
+)
+from app.core.config import Settings
+from app.inference.bedrock import AiError
+from app.inference.gateway import ChatGateway
+from app.main import app
+
+# Made-up meanings: the first two questions are close, the last one is not.
+MEANINGS = {
+    "What is RAG?": [1.0, 0.0],
+    "Can you explain RAG?": [0.9, 0.1],
+    "What is DNS?": [0.0, 1.0],
+}
+
+
+class FakeAi:
+    """Pretends to be both AI models, and counts the LLM calls."""
+
+    def __init__(self):
+        self.llm_calls = 0
+        self.error = None
+
+    def embed(self, text):
+        return EmbeddingResult(vector=MEANINGS[text], input_tokens=5)
+
+    def generate(self, question, language):
+        self.llm_calls += 1
+        time.sleep(0.05)  # a real LLM is slow, so other requests have to wait
+        if self.error:
+            raise self.error
+        return GenerationResult(
+            answer=f"Answer to: {question}", input_tokens=50, output_tokens=60
+        )
+
+
+class FakeStore:
+    """A cache in memory."""
+
+    def __init__(self):
+        self.entries = []
+
+    def find_exact(self, scope, question):
+        for entry in self.entries:
+            if entry.scope == scope and entry.question == question:
+                return entry
+        return None
+
+    def find_closest(self, scope, embedding):
+        matches = [
+            CacheMatch(
+                entry=entry,
+                similarity_score=sum(
+                    a * b for a, b in zip(embedding, entry.embedding, strict=True)
+                ),
+            )
+            for entry in self.entries
+            if entry.scope == scope
+        ]
+        return max(matches, key=lambda match: match.similarity_score, default=None)
+
+    def save(self, entry):
+        self.entries.append(entry)
+
+
+class FakeLocks:
+    """A lock in memory."""
+
+    def __init__(self):
+        self.held = set()
+        self.guard = threading.Lock()
+
+    def acquire(self, name, ttl_seconds):
+        with self.guard:
+            if name in self.held:
+                return None
+            self.held.add(name)
+            return "token"
+
+    def release(self, name, token):
+        self.held.discard(name)
+
+
+class FakeDatabase:
+    """Remembers saved answers and metrics."""
+
+    def __init__(self):
+        self.entries = []
+        self.metrics = []
+
+    def save(self, entry):
+        self.entries.append(entry)
+
+    def record(self, metric):
+        self.metrics.append(metric)
+
+
+class Broken:
+    """Every function raises this error, like a service that is down."""
+
+    def __init__(self, error):
+        self.error = error
+
+    def __getattr__(self, name):
+        def fail(*args, **kwargs):
+            raise self.error
+
+        return fail
+
+
+@pytest.fixture
+def ai():
+    return FakeAi()
+
+
+@pytest.fixture
+def database():
+    return FakeDatabase()
+
+
+@pytest.fixture
+def gateway(ai, database):
+    settings = Settings(
+        _env_file=None, text_model_id="m", admin_key="k", embedding_dimensions=2
+    )
+    return ChatGateway(settings, FakeStore(), FakeLocks(), ai, ai, database, database)
+
+
+def test_new_question_is_a_miss_and_is_saved(gateway, ai, database):
+    response = gateway.answer("What is RAG?")
+    assert response.cache_status == CacheStatus.MISS
+    assert ai.llm_calls == 1
+    assert len(gateway.store.entries) == len(database.entries) == 1
+    assert response.net_cost_saved < 0  # we paid for the embedding too
+
+
+def test_same_question_is_an_exact_hit(gateway, ai):
+    first = gateway.answer("What is RAG?")
+    second = gateway.answer("What is RAG?")
+    assert second.cache_status == CacheStatus.EXACT_HIT
+    assert second.answer == first.answer
+    assert second.net_cost_saved > 0
+    assert ai.llm_calls == 1
+
+
+def test_same_meaning_is_a_semantic_hit(gateway, ai):
+    gateway.answer("What is RAG?")
+    response = gateway.answer("Can you explain RAG?")
+    assert response.cache_status == CacheStatus.SEMANTIC_HIT
+    assert response.answer == "Answer to: What is RAG?"
+    assert response.similarity_score == pytest.approx(0.9)
+    assert ai.llm_calls == 1
+
+
+def test_different_question_is_a_miss(gateway, ai):
+    gateway.answer("What is RAG?")
+    assert gateway.answer("What is DNS?").cache_status == CacheStatus.MISS
+    assert ai.llm_calls == 2
+
+
+@pytest.mark.parametrize("question", ["What is the weather?", "Where is my order?"])
+def test_unsafe_questions_never_touch_the_cache(gateway, ai, database, question):
+    gateway.store = Broken(AssertionError("the cache was used"))
+    for _ in range(2):
+        assert gateway.answer(question).cache_status == CacheStatus.BYPASS
+    assert ai.llm_calls == 2
+    assert database.entries == []
+
+
+def test_ten_identical_questions_make_one_llm_call(gateway, ai):
+    with ThreadPoolExecutor(max_workers=10) as pool:
+        responses = list(pool.map(gateway.answer, ["What is RAG?"] * 10))
+    assert ai.llm_calls == 1
+    assert {response.answer for response in responses} == {"Answer to: What is RAG?"}
+    statuses = [response.cache_status for response in responses]
+    assert statuses.count(CacheStatus.MISS) == 1
+
+
+def test_valkey_down_still_gives_an_answer(gateway):
+    gateway.store = gateway.locks = Broken(ValkeyConnectionError())
+    assert gateway.answer("What is RAG?").cache_status == CacheStatus.BYPASS
+
+
+def test_dynamodb_down_still_gives_an_answer(gateway):
+    error = EndpointConnectionError(endpoint_url="dynamodb")
+    gateway.repository = gateway.recorder = Broken(error)
+    assert gateway.answer("What is RAG?").cache_status == CacheStatus.MISS
+
+
+def test_lock_is_released_when_the_llm_fails(gateway, ai):
+    ai.error = AiError()
+    with pytest.raises(AiError):
+        gateway.answer("What is RAG?")
+    assert gateway.locks.held == set()
+    assert gateway.store.entries == []
+
+
+def test_every_question_is_recorded(gateway, database):
+    for question in ["What is RAG?", "What is RAG?", "What is the weather?"]:
+        gateway.answer(question)
+    statuses = [metric.cache_status for metric in database.metrics]
+    assert statuses == [CacheStatus.MISS, CacheStatus.EXACT_HIT, CacheStatus.BYPASS]
+
+
+@pytest.mark.parametrize(
+    ("body", "status"),
+    [
+        ({"question": "What is RAG?"}, 200),
+        ({"question": "a" * 2001}, 413),
+        ({"question": "What is RAG?", "language": "fr"}, 422),
+    ],
+)
+def test_chat_address_gives_the_right_status_code(gateway, body, status):
+    app.state.chat_gateway = gateway
+    response = TestClient(app).post("/v1/chat/completions", json=body)
+    assert response.status_code == status
+
+
+def test_llm_failure_returns_502(gateway, ai):
+    ai.error = AiError()
+    app.state.chat_gateway = gateway
+    response = TestClient(app).post(
+        "/v1/chat/completions", json={"question": "What is RAG?"}
+    )
+    assert response.status_code == 502
+    assert response.json()["error"]["code"] == "ai_error"
