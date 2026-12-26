@@ -75,6 +75,7 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(title="Reasonex", lifespan=lifespan)
+add_exception_handlers(app)  # keep this above CORS, see core/exceptions.py
 # Lets our web page call the API from the browser. Other websites are refused.
 app.add_middleware(
     CORSMiddleware,
@@ -82,7 +83,6 @@ app.add_middleware(
     allow_methods=["GET", "POST"],
     allow_headers=["Content-Type"],
 )
-add_exception_handlers(app)
 app.include_router(health.router)
 app.include_router(chat.router)
 app.include_router(metrics.router)

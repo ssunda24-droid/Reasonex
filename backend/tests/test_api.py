@@ -191,3 +191,12 @@ def test_only_our_web_page_may_call_from_a_browser(website, allowed):
         },
     )
     assert ("access-control-allow-origin" in response.headers) == allowed
+
+
+def test_web_page_can_read_an_unexpected_error():
+    app.state.metrics_reader = FakeReader(RuntimeError("secret"))
+    response = client.get("/v1/metrics", headers={"Origin": "http://localhost:5173"})
+    assert response.status_code == 500
+    # Without this header, the browser hides our message from the page.
+    allowed = response.headers.get("access-control-allow-origin")
+    assert allowed == "http://localhost:5173"
