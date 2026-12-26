@@ -4,6 +4,8 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 from test_contracts import make_entry
+from valkey.exceptions import ConnectionError as ValkeyConnectionError
+from valkey.exceptions import TimeoutError as ValkeyTimeoutError
 
 from app.recovery.rebuild import RebuildAlreadyRunningError, ValkeyCacheRebuilder
 
@@ -102,6 +104,23 @@ def test_one_failed_write_does_not_stop_the_rest(caplog):
     assert counts(make_rebuilder(repository, store).rebuild()) == (2, 0, 1)
     assert list(store.saved) == ["a", "c"]
     assert "Could not restore cache entry b" in caplog.text
+
+
+@pytest.mark.parametrize("error", [ValkeyConnectionError, ValkeyTimeoutError])
+def test_rebuild_stops_when_valkey_stops_answering(error):
+    class StoreThatStops(FakeStore):
+        attempts = 0
+
+        def save(self, entry):
+            self.attempts += 1
+            raise error("Valkey is down")
+
+    store, locks = StoreThatStops(), FakeLocks()
+    repository = FakeRepository(make_entry(cache_id="a"), make_entry(cache_id="b"))
+    with pytest.raises(error):
+        make_rebuilder(repository, store, locks).rebuild()
+    assert store.attempts == 1  # did not wait for every remaining answer
+    assert locks.held == {}
 
 
 def test_second_rebuild_at_the_same_time_is_refused():

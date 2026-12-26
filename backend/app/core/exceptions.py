@@ -15,12 +15,14 @@ from fastapi.responses import JSONResponse
 from valkey.exceptions import ValkeyError
 
 from app.contracts.schemas import ErrorCode, ErrorDetail, ErrorResponse
+from app.core.security import UnauthorizedError
 from app.inference.bedrock import AiError, AiTimeoutError
 from app.recovery.rebuild import RebuildAlreadyRunningError
 
 logger = logging.getLogger(__name__)
 
 BAD_REQUEST = (400, ErrorCode.BAD_REQUEST, "We could not read this request.")
+UNAUTHORIZED = (401, ErrorCode.UNAUTHORIZED, "The admin key is missing or wrong.")
 INVALID_INPUT = (
     422,
     ErrorCode.INVALID_INPUT,
@@ -50,6 +52,7 @@ ERRORS = {
     400: BAD_REQUEST,
     404: NOT_FOUND,
     405: NOT_FOUND,  # right address, but for example POST instead of GET
+    UnauthorizedError: UNAUTHORIZED,
     RebuildAlreadyRunningError: REBUILD_RUNNING,
     AiError: AI_ERROR,
     AiTimeoutError: TIMEOUT,
