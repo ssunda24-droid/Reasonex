@@ -17,6 +17,7 @@ from valkey.exceptions import ValkeyError
 from app.contracts.schemas import ErrorCode, ErrorDetail, ErrorResponse
 from app.core.security import UnauthorizedError
 from app.inference.bedrock import AiError, AiTimeoutError
+from app.inference.gateway import QuestionTooLongError
 from app.recovery.rebuild import RebuildAlreadyRunningError
 
 logger = logging.getLogger(__name__)
@@ -34,6 +35,11 @@ REBUILD_RUNNING = (
     "A cache rebuild is already running. Please wait for it to finish.",
 )
 NOT_FOUND = (404, ErrorCode.NOT_FOUND, "This address does not exist.")
+QUESTION_TOO_LONG = (
+    413,
+    ErrorCode.QUESTION_TOO_LONG,
+    "Your question is too long. Please make it shorter.",
+)
 AI_ERROR = (
     502,
     ErrorCode.AI_ERROR,
@@ -54,6 +60,7 @@ ERRORS = {
     405: NOT_FOUND,  # right address, but for example POST instead of GET
     UnauthorizedError: UNAUTHORIZED,
     RebuildAlreadyRunningError: REBUILD_RUNNING,
+    QuestionTooLongError: QUESTION_TOO_LONG,
     AiError: AI_ERROR,
     AiTimeoutError: TIMEOUT,
     ConnectTimeoutError: TIMEOUT,
