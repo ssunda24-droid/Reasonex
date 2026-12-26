@@ -174,3 +174,20 @@ def test_bad_input_uses_the_agreed_error_shape(body, status, code):
     )
     assert response.status_code == status
     assert ErrorResponse.model_validate_json(response.text).error.code == code
+
+
+@pytest.mark.parametrize(
+    ("website", "allowed"),
+    [("http://localhost:5173", True), ("https://someone-else.com", False)],
+)
+def test_only_our_web_page_may_call_from_a_browser(website, allowed):
+    # Browsers send this question first, before the real request.
+    response = client.options(
+        "/v1/chat/completions",
+        headers={
+            "Origin": website,
+            "Access-Control-Request-Method": "POST",
+            "Access-Control-Request-Headers": "Content-Type",
+        },
+    )
+    assert ("access-control-allow-origin" in response.headers) == allowed

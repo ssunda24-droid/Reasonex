@@ -47,6 +47,16 @@ class Settings(BaseSettings):
     max_question_length: int = Field(default=2_000, gt=0)  # longer returns 413
 
 
+class WebSettings(BaseSettings):
+    """Separate, because the app needs this before it starts. Nothing is required."""
+
+    model_config = SettingsConfigDict(env_file="../.env", extra="ignore")
+
+    # Browsers may only call us from these addresses. On AWS, use the Amplify one:
+    # ALLOWED_ORIGINS=["https://example.amplifyapp.com"]
+    allowed_origins: list[str] = ["http://localhost:5173"]
+
+
 @lru_cache
 def get_settings() -> Settings:
     """Read the settings once, then reuse them."""
