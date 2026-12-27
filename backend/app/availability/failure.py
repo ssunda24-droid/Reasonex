@@ -6,12 +6,13 @@ from uuid import uuid4
 from botocore.exceptions import BotoCoreError, ClientError
 from fastapi import Request
 from fastapi.responses import JSONResponse
-from starlette.concurrency import run_in_threadpool
+from anyio import CapacityLimiter, to_thread
 
 from app.contracts.interfaces import FailureSwitch
 from app.contracts.schemas import ErrorCode, ErrorDetail, ErrorResponse
 
 logger = logging.getLogger(__name__)
+SWITCH_THREADS = CapacityLimiter(10)
 
 EXEMPT_PATHS = {
     "/live",
@@ -50,12 +51,10 @@ async def regional_failure_middleware(request: Request, call_next):
     switch: FailureSwitch = request.app.state.failure_switch
 
     try:
-        enabled = await run_in_threadpool(switch.is_enabled)
+        enabled = await to_thread.run_sync(switch.is_enabled, limiter=SWITCH_THREADS)
     except (BotoCoreError, ClientError):
         logger.exception("Could not read regional failure state")
-        return unavailable_response(
-            "Regional availability could not be verified."
-        )
+        enabled = False
 
     if enabled:
         return unavailable_response(

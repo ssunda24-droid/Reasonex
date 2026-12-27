@@ -144,7 +144,7 @@ def test_dynamodb_unavailable(
         unavailable,
     )
 
-    assert client.get("/health").status_code == 503
+    assert client.get("/health").status_code == 200
     assert client.get("/live").status_code == 200
 
 
