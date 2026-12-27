@@ -32,7 +32,7 @@ variable "task_memory" {
 
 variable "desired_count" {
   type    = number
-  default = 1
+  default = 2
 
   validation {
     condition     = contains([0, 1, 2], var.desired_count)

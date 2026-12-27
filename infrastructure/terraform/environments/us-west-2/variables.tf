@@ -58,7 +58,7 @@ variable "image_tag" {
 variable "desired_count" {
   description = "Number of running ECS tasks"
   type        = number
-  default     = 1
+  default     = 2
 
   validation {
     condition     = contains([0, 1, 2], var.desired_count)
