@@ -23,6 +23,15 @@ resource "aws_dynamodb_table" "this" {
     attribute_name = "expires_at"
     enabled        = true
   }
+
+  # DynamoDB copies every change to this region, and back again.
+  # The copy only works with the stream on, which is the list of recent changes.
+  stream_enabled   = true
+  stream_view_type = "NEW_AND_OLD_IMAGES"
+
+  replica {
+    region_name = var.replica_region
+  }
 }
 
 # Only what the app does today. It never deletes items or changes the table.
@@ -33,7 +42,11 @@ data "aws_iam_policy_document" "app" {
       "dynamodb:PutItem",
       "dynamodb:Query",
     ]
-    resources = [aws_dynamodb_table.this.arn]
+    # The table in the main region, and its copy.
+    resources = concat(
+      [aws_dynamodb_table.this.arn],
+      [for copy in aws_dynamodb_table.this.replica : copy.arn],
+    )
   }
 }
 

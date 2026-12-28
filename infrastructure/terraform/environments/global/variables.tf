@@ -9,3 +9,9 @@ variable "table_name" {
   type        = string
   default     = "reasonex"
 }
+
+variable "replica_region" {
+  description = "Backup region, which gets a copy of the table"
+  type        = string
+  default     = "us-west-2"
+}
