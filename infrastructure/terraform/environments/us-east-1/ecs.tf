@@ -1,3 +1,5 @@
+data "aws_caller_identity" "current" {}
+
 data "aws_iam_policy" "dynamodb" {
   name = "reasonex-app-dynamodb"
 }
@@ -39,7 +41,8 @@ module "ecs" {
   }
 
   secret_arns = {
-    ADMIN_KEY = var.admin_key_parameter_arn
+    # Only the address. Reading the key here would save it in the Terraform state.
+    ADMIN_KEY = "arn:aws:ssm:${var.aws_region}:${data.aws_caller_identity.current.account_id}:parameter/reasonex/admin-key"
   }
 
   depends_on = [module.alb]

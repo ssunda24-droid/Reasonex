@@ -42,10 +42,6 @@ variable "app_port" {
   default     = 8000
 }
 
-variable "certificate_arn" {
-  description = "Regional ACM certificate ARN for HTTPS"
-  type        = string
-}
 # ECS deployment
 
 variable "image_tag" {
@@ -79,13 +75,6 @@ variable "dynamodb_table_name" {
   description = "DynamoDB global table name"
   type        = string
   default     = "reasonex"
-}
-
-# Secrets
-
-variable "admin_key_parameter_arn" {
-  description = "SSM SecureString parameter ARN for ADMIN_KEY"
-  type        = string
 }
 
 # Frontend
