@@ -103,6 +103,37 @@ An answer that was cut off, blocked or empty is never saved. We have not compare
 - We wrote the questions ourselves, and chose the checks and threshold using them. Real questions may give worse results.
 - Only English was tested.
 
+## Future improvement: few-shot prompting
+
+Few-shot prompting means showing the AI a few examples before the real question. We could use it to ask Nova whether two similar questions need the same answer:
+
+```text
+Do these two questions need the same answer? Reply only YES or NO.
+
+Q1: How do I convert Celsius to Fahrenheit?
+Q2: How do I convert Fahrenheit to Celsius?
+Reply: NO
+
+Q1: What is RAG?
+Q2: Can you explain RAG?
+Reply: YES
+
+Q1: Who invented the telephone?
+Q2: When was the telephone invented?
+Reply:
+```
+
+It could catch mistakes that are not in our word list, such as who and when.
+
+**Why not now:**
+
+- **Speed:** every similar match would have to wait for an AI call. The cache is meant to avoid those calls.
+- **Cost:** our current checks are free. This would add a small cost to every similar match.
+- **Little to gain today:** only 1 wrong hit is left in our 128 test questions.
+- **Less predictable:** our rules always give the same result. An AI reply may not.
+
+**When to try it:** if real questions show more wrong hits that simple rules cannot catch. Run the same test questions with and without it, and compare wrong hits, speed and cost.
+
 ## Next
 
 - Check that the AI gives the same facts when asked the same question several times.
