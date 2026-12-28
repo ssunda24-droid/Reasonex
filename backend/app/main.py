@@ -6,8 +6,9 @@ from contextlib import asynccontextmanager
 from fastapi import Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from valkey.exceptions import ValkeyError
+from starlette.middleware.base import BaseHTTPMiddleware
 
-from app.api import cache, chat, health, metrics
+from app.api import cache, chat, health, metrics, admin
 from app.cache.client import ValkeyCacheStore, connect
 from app.cache.locking import ValkeyLockManager
 from app.core.config import WebSettings, get_settings
@@ -22,9 +23,10 @@ from app.persistence.repository import (
     DynamoCacheRepository,
     DynamoMetricsReader,
     DynamoMetricsRecorder,
+    DynamoFailureSwitch,
 )
 from app.recovery.rebuild import ValkeyCacheRebuilder
-
+from app.availability.failure import regional_failure_middleware
 logger = logging.getLogger(__name__)
 
 
@@ -47,6 +49,11 @@ async def lifespan(app: FastAPI):
         # The app must still start. The first search creates the index later.
         logger.exception("Could not create the search index at startup")
 
+    app.state.failure_switch = DynamoFailureSwitch(
+        dynamodb,
+        settings.dynamodb_table_name,
+        settings.aws_region,
+    )
     app.state.metrics_reader = DynamoMetricsReader(
         dynamodb, settings.dynamodb_table_name
     )
@@ -78,12 +85,17 @@ app = FastAPI(title="Reasonex", lifespan=lifespan)
 add_exception_handlers(app)  # keep this above CORS, see core/exceptions.py
 # Lets our web page call the API from the browser. Other websites are refused.
 app.add_middleware(
+    BaseHTTPMiddleware,
+    dispatch=regional_failure_middleware,
+)
+app.add_middleware(
     CORSMiddleware,
     allow_origins=WebSettings().allowed_origins,
     allow_methods=["GET", "POST"],
     allow_headers=["Content-Type"],
 )
 app.include_router(health.router)
+app.include_router(admin.router)
 app.include_router(chat.router)
 app.include_router(metrics.router)
 app.include_router(cache.router, dependencies=[Depends(require_admin_key)])

@@ -1,3 +1,4 @@
+"""Health endpoints for ALB and Route 53."""
 """GET /live: tells the load balancer that the app is running."""
 
 from fastapi import APIRouter
@@ -12,4 +13,9 @@ router = APIRouter()
 # would make a healthy app look dead.
 @router.get("/live")
 async def live() -> HealthResponse:
+    return HealthResponse(region=get_settings().aws_region)
+
+@router.get("/health")
+async def health() -> HealthResponse:
+    """Report regional availability for Route 53."""
     return HealthResponse(region=get_settings().aws_region)
