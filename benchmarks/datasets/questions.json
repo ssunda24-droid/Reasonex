@@ -1,0 +1,162 @@
+[
+  {
+    "saved": "What is RAG?",
+    "same": ["Can you explain RAG?", "What does RAG mean in AI?"],
+    "different": ["What is a RAG rating in project management?", "What are the drawbacks of RAG?"]
+  },
+  {
+    "saved": "How do I start an EC2 instance?",
+    "same": ["How can I launch an EC2 instance?", "What are the steps to start an EC2 server?"],
+    "different": ["How do I stop an EC2 instance?", "How do I resize an EC2 instance?"]
+  },
+  {
+    "saved": "What is DNS?",
+    "same": ["Can you explain DNS?", "What does the Domain Name System do?"],
+    "different": ["What is DHCP?", "What is DNS poisoning?"]
+  },
+  {
+    "saved": "What are the advantages of microservices?",
+    "same": ["What are the benefits of microservices?", "Why are microservices useful?"],
+    "different": ["What are the disadvantages of microservices?", "What are the advantages of a monolith?"]
+  },
+  {
+    "saved": "How do I create a Git branch?",
+    "same": ["How can I make a new branch in Git?", "What is the command to create a branch in Git?"],
+    "different": ["How do I delete a Git branch?", "How do I merge a Git branch?"]
+  },
+  {
+    "saved": "What is Docker?",
+    "same": ["Can you explain Docker?", "What does Docker do?"],
+    "different": ["What is Kubernetes?", "What is Docker Compose?"]
+  },
+  {
+    "saved": "How do I reverse a list in Python?",
+    "same": ["What is the way to reverse a Python list?", "How can I flip the order of a list in Python?"],
+    "different": ["How do I sort a list in Python?", "How do I reverse a string in Python?"]
+  },
+  {
+    "saved": "What is the capital of Australia?",
+    "same": ["Which city is the capital of Australia?", "Name the capital city of Australia"],
+    "different": ["What is the capital of Austria?", "What is the largest city in Australia?"]
+  },
+  {
+    "saved": "How does photosynthesis work?",
+    "same": ["Can you explain photosynthesis?", "How do plants turn sunlight into energy?"],
+    "different": ["How does cellular respiration work?", "Where in a cell does photosynthesis happen?"]
+  },
+  {
+    "saved": "What is the difference between TCP and UDP?",
+    "same": ["How do TCP and UDP differ?", "Compare TCP and UDP"],
+    "different": ["What is the difference between TCP and IP?", "What is UDP used for?"]
+  },
+  {
+    "saved": "How do I convert Celsius to Fahrenheit?",
+    "same": ["What is the formula for Celsius to Fahrenheit?", "How can I change Celsius into Fahrenheit?"],
+    "different": ["How do I convert Fahrenheit to Celsius?", "How do I convert Celsius to Kelvin?"]
+  },
+  {
+    "saved": "What causes high blood pressure?",
+    "same": ["Why do people get high blood pressure?", "What are the causes of hypertension?"],
+    "different": ["What causes low blood pressure?", "How is high blood pressure treated?"]
+  },
+  {
+    "saved": "How do I encrypt a file on Linux?",
+    "same": ["What is a way to encrypt files in Linux?", "How can I protect a Linux file with encryption?"],
+    "different": ["How do I decrypt a file on Linux?", "How do I encrypt a file on Windows?"]
+  },
+  {
+    "saved": "What is supervised learning?",
+    "same": ["Can you explain supervised learning?", "What does supervised learning mean in machine learning?"],
+    "different": ["What is unsupervised learning?", "What is reinforcement learning?"]
+  },
+  {
+    "saved": "When did World War I start?",
+    "same": ["What year did World War I begin?", "When did the First World War begin?"],
+    "different": ["When did World War II start?", "When did World War I end?"]
+  },
+  {
+    "saved": "How do I boil an egg?",
+    "same": ["What is the best way to boil an egg?", "How can I make boiled eggs?"],
+    "different": ["How do I fry an egg?", "How do I poach an egg?"]
+  },
+  {
+    "saved": "What is a SQL inner join?",
+    "same": ["Can you explain an inner join in SQL?", "How does INNER JOIN work in SQL?"],
+    "different": ["What is a SQL left join?", "What is a SQL index?"]
+  },
+  {
+    "saved": "How do I increase the size of a Docker volume?",
+    "same": ["How can I make a Docker volume bigger?", "What is the way to expand a Docker volume?"],
+    "different": ["How do I delete a Docker volume?", "How do I back up a Docker volume?"]
+  },
+  {
+    "saved": "Is it safe to eat raw salmon?",
+    "same": ["Can you safely eat salmon raw?", "Is raw salmon safe to eat?"],
+    "different": ["Is it safe to eat raw chicken?", "Is it safe to eat smoked salmon?"]
+  },
+  {
+    "saved": "What does HTTP status code 404 mean?",
+    "same": ["What is a 404 error?", "Can you explain HTTP 404?"],
+    "different": ["What does HTTP status code 403 mean?", "What does HTTP status code 500 mean?"]
+  },
+  {
+    "saved": "How do I copy a file from S3 to EC2?",
+    "same": ["How can I move a file from S3 to EC2?", "What is the command to copy a file from S3 to EC2?"],
+    "different": ["How do I copy a file from EC2 to S3?", "How can I move files from EC2 to S3?"]
+  },
+  {
+    "saved": "How do I translate English to French?",
+    "same": ["How can I translate from English to French?", "What is the way to translate English into French?"],
+    "different": ["How do I translate French to English?", "How can I translate from French into English?"]
+  },
+  {
+    "saved": "How do I migrate from MySQL to Postgres?",
+    "same": ["How can I move from MySQL to Postgres?", "What are the steps to migrate from MySQL to Postgres?"],
+    "different": ["How do I migrate from Postgres to MySQL?", "What are the steps to move from Postgres to MySQL?"]
+  },
+  {
+    "saved": "What is the formula for meters to feet?",
+    "same": ["How do I convert meters to feet?", "What is the equation for meters to feet?"],
+    "different": ["What is the formula for feet to meters?", "How do I convert feet to meters?"]
+  },
+  {
+    "saved": "Is Python faster than Java?",
+    "same": ["Does Python run faster than Java?", "Is Python quicker than Java?"],
+    "different": ["Is Java faster than Python?", "Does Java run faster than Python?"]
+  },
+  {
+    "saved": "What are the pros of remote work?",
+    "same": ["What are the benefits of remote work?", "What are the advantages of working remotely?"],
+    "different": ["What are the cons of remote work?", "What are the drawbacks of remote work?"]
+  },
+  {
+    "saved": "How do I enable two-factor authentication?",
+    "same": ["How can I turn on two-factor authentication?", "What are the steps to enable two-factor authentication?"],
+    "different": ["How do I disable two-factor authentication?", "How can I turn off two-factor authentication?"]
+  },
+  {
+    "saved": "Why should you use global variables?",
+    "same": ["Why use global variables?", "What are the reasons to use global variables?"],
+    "different": ["Why should you not use global variables?", "Why shouldn't you use global variables?"]
+  },
+  {
+    "saved": "Does Germany share a border with France?",
+    "same": ["Do Germany and France share a border?", "Is there a border between Germany and France?"],
+    "different": ["Does Germany share a border with Spain?", "How long is the border between Germany and France?"]
+  },
+  {
+    "saved": "How do I undo the last commit in Git?",
+    "same": ["How can I undo the last Git commit?", "What is the way to undo the last commit in Git?"],
+    "different": ["How do I undo the last two commits in Git?", "How do I edit the last commit in Git?"]
+  },
+  {
+    "saved": "What is the boiling point of water at sea level?",
+    "same": ["At sea level, what is the boiling point of water?", "At what point does water boil at sea level?"],
+    "different": ["What is the freezing point of water at sea level?", "What is the boiling point of ethanol at sea level?"]
+  },
+  {
+    "saved": "Who invented the telephone?",
+    "same": ["Which person invented the telephone?", "Who was the inventor of the telephone?"],
+    "different": ["Who invented the television?", "When was the telephone invented?"]
+  }
+]
