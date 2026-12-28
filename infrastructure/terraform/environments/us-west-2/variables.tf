@@ -74,29 +74,12 @@ variable "text_model_id" {
   default     = "us.amazon.nova-2-lite-v1:0"
 }
 
-variable "bedrock_policy_arn" {
-  description = "IAM policy ARN for Bedrock access"
-  type        = string
-}
-
 # DynamoDB
 
 variable "dynamodb_table_name" {
   description = "DynamoDB global table name"
   type        = string
   default     = "reasonex"
-}
-
-variable "dynamodb_policy_arn" {
-  description = "IAM policy ARN for DynamoDB access"
-  type        = string
-}
-
-# ElastiCache
-
-variable "valkey_host" {
-  description = "Regional Valkey endpoint hostname"
-  type        = string
 }
 
 # Secrets

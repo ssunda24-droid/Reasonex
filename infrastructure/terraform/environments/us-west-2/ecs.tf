@@ -1,3 +1,7 @@
+data "aws_iam_policy" "dynamodb" {
+  name = "reasonex-app-dynamodb"
+}
+
 module "ecs" {
   source = "../../modules/ecs"
 
@@ -18,8 +22,8 @@ module "ecs" {
   log_group_name    = module.cloudwatch.log_group_name
 
   app_policy_arns = {
-    bedrock  = var.bedrock_policy_arn
-    dynamodb = var.dynamodb_policy_arn
+    bedrock  = module.bedrock_iam.app_policy_arn
+    dynamodb = data.aws_iam_policy.dynamodb.arn
   }
 
   environment_variables = {
@@ -27,7 +31,7 @@ module "ecs" {
     TEXT_MODEL_ID        = var.text_model_id
     EMBEDDING_MODEL_ID   = "amazon.titan-embed-text-v2:0"
     EMBEDDING_DIMENSIONS = "1024"
-    VALKEY_HOST          = var.valkey_host
+    VALKEY_HOST          = module.elasticache.valkey_host
     VALKEY_PORT          = "6379"
     VALKEY_TLS           = "true"
     DYNAMODB_TABLE_NAME  = var.dynamodb_table_name
