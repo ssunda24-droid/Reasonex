@@ -127,13 +127,16 @@ reasonex/
 │   └── failover.py
 ├── docs/
 │   ├── ARCHITECTURE.md
-│   └── API_CONTRACT.md
+│   ├── API_CONTRACT.md
+│   ├── LEARNINGS.md
+│   └── KNOWN_LIMITS.md
 ├── .github/
 │   └── pull_request_template.md
 ├── docker-compose.yml
 ├── .env.example
 ├── .gitignore
 ├── AGENTS.md
+├── CHANGELOG.md
 ├── README.md
 └── RESULTS.md
 ```
@@ -268,6 +271,20 @@ Handle every expected failure with a specific exception and the right status cod
 - When something fails, read the logs and explain the cause before changing code.
 - If the same fix fails twice, stop and give me two options.
 - After each task, explain the AWS services used in two or three simple sentences.
+
+## Keep these documents up to date
+Update them in the same pull request as the change, without being asked. Check all three before opening a pull request and after every deployment.
+
+| File | When to update it |
+| --- | --- |
+| `CHANGELOG.md` | Every pull request and every deployment: one line, newest first |
+| `docs/LEARNINGS.md` | Something broke, surprised us or took much longer than expected: what happened, and what we do now |
+| `docs/KNOWN_LIMITS.md` | A change adds a limit or shortcut, or leaves something untested. Remove the entry when it is fixed |
+
+- Write only what really happened or was measured. Say so when a number is an estimate.
+- Use short, simple sentences. If there is nothing to add to the last two files, leave them alone.
+- This repository is public. Never write keys, AWS account numbers or personal details in them.
+- If two pull requests both add a changelog line, keep both lines.
 
 ## Git rules
 - Never commit to `main`. Create a branch named after the task, such as `cache-matching` or `infra-network`.

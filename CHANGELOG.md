@@ -1,0 +1,47 @@
+# Changelog
+
+What changed in Reasonex, newest first. Add one line for each pull request, under the day you write it. Deployments get a line too.
+
+## 2026-12-28
+
+- **Deployed Virginia.** Two app copies run at `https://use1.reasonex.barath.fyi`. Phase 3 is done: "What is RAG?" was a miss, and "Can you explain RAG?" was a cache hit.
+- Added the `usw2.reasonex.barath.fyi` address for Oregon, this changelog, the learnings and the known limits. ([#31](https://github.com/ssunda24-droid/Reasonex/pull/31))
+- Added the `use1.reasonex.barath.fyi` address for Virginia. ([#29](https://github.com/ssunda24-droid/Reasonex/pull/29))
+- Added HTTPS certificates, and the location of the admin key. ([#27](https://github.com/ssunda24-droid/Reasonex/pull/27))
+- Added the app service (ECS), load balancer and logs. ([#24](https://github.com/ssunda24-droid/Reasonex/pull/24))
+- Added the Valkey cache and the permission to use Bedrock. ([#26](https://github.com/ssunda24-droid/Reasonex/pull/26))
+
+## 2026-12-27
+
+- Added `/health` and the failure switch for each region. ([#25](https://github.com/ssunda24-droid/Reasonex/pull/25))
+- Moved the Terraform state to a shared, locked S3 bucket. ([#23](https://github.com/ssunda24-droid/Reasonex/pull/23))
+- Added the backend Dockerfile. ([#22](https://github.com/ssunda24-droid/Reasonex/pull/22))
+
+## 2026-12-26
+
+- Added the DynamoDB table and the app's permission to use it. ([#20](https://github.com/ssunda24-droid/Reasonex/pull/20))
+- Added the cache totals to the web page. ([#19](https://github.com/ssunda24-droid/Reasonex/pull/19))
+- Added image storage (ECR) in both regions. ([#21](https://github.com/ssunda24-droid/Reasonex/pull/21))
+- Added the network in both regions. ([#18](https://github.com/ssunda24-droid/Reasonex/pull/18))
+- Fixed the crash message and stray stars in answers. ([#17](https://github.com/ssunda24-droid/Reasonex/pull/17))
+- Added a limit on how many questions one visitor can ask. ([#16](https://github.com/ssunda24-droid/Reasonex/pull/16))
+- Added the web page with the question box. ([#15](https://github.com/ssunda24-droid/Reasonex/pull/15))
+- Stopped users waiting on slow saves and failed AI calls. ([#14](https://github.com/ssunda24-droid/Reasonex/pull/14))
+- Added the chat endpoint, which joins the cache and the AI. ([#13](https://github.com/ssunda24-droid/Reasonex/pull/13))
+- Added the cache rebuild endpoint, protected by an admin key. ([#12](https://github.com/ssunda24-droid/Reasonex/pull/12))
+
+## 2026-12-25
+
+- Connected the AI and embedding models on Bedrock. ([#11](https://github.com/ssunda24-droid/Reasonex/pull/11))
+- Added the Valkey lock, so identical questions make only one AI call. ([#10](https://github.com/ssunda24-droid/Reasonex/pull/10))
+- Closed gaps in the cache safety rules, and fixed error responses. ([#9](https://github.com/ssunda24-droid/Reasonex/pull/9))
+- Added the Valkey cache store. ([#8](https://github.com/ssunda24-droid/Reasonex/pull/8))
+- Fixed a broken `main`, and added the rebuild logic and `GET /v1/metrics`. ([#7](https://github.com/ssunda24-droid/Reasonex/pull/7))
+- Brought the new app settings and the DynamoDB storage together. ([#6](https://github.com/ssunda24-droid/Reasonex/pull/6))
+- Added DynamoDB storage for answers, metrics and the failure switch. ([#5](https://github.com/ssunda24-droid/Reasonex/pull/5))
+- Added the rules for which questions are safe to cache. ([#4](https://github.com/ssunda24-droid/Reasonex/pull/4))
+- Added the shared contracts. ([#2](https://github.com/ssunda24-droid/Reasonex/pull/2), [#3](https://github.com/ssunda24-droid/Reasonex/pull/3))
+
+## 2026-12-24
+
+- Added the empty project structure. ([#1](https://github.com/ssunda24-droid/Reasonex/pull/1))

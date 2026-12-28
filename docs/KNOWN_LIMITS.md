@@ -1,0 +1,45 @@
+# Known limits
+
+What Reasonex cannot do yet, or does imperfectly. Each entry says what happens and when to fix it. Remove an entry when it is fixed, and add the fix to the [changelog](../CHANGELOG.md).
+
+## Cache
+
+| Limit | What happens | When to fix it |
+| --- | --- | --- |
+| Swapped or opposite questions look the same | "S3 to EC2" can get the answer for "EC2 to S3" | Now. [#28](https://github.com/ssunda24-droid/Reasonex/pull/28) fixes most cases |
+| The safety rules are a word list | Some private questions still get cached, such as "Where does John Smith live?". Do not enter real private data | Before real users |
+| The safety rules are strict | Some harmless questions, such as "How old is the universe?", skip the cache and cost an AI call | If too many questions skip the cache |
+| Safety rules exist only in English | Other languages always skip the cache | If we support another language |
+
+## Data and rebuild
+
+| Limit | What happens | When to fix it |
+| --- | --- | --- |
+| Answers are saved to DynamoDB after the reply | If the app crashes at that moment, a rebuild cannot restore that answer | Only if losing one is a real problem |
+| `/v1/metrics` reads every request each time | It gets slower as requests add up | When we have more than a few thousand requests |
+| The rebuild lock lasts 5 minutes | If Valkey freezes during a rebuild, the next one can return 409 for up to 5 minutes | If rebuilds take longer than 5 minutes |
+| No live copying between the two caches | Oregon's cache is empty until someone runs a rebuild | Left out on purpose |
+
+## Availability
+
+| Limit | What happens | When to fix it |
+| --- | --- | --- |
+| A DynamoDB that never answers slows every request | Each request waits about 6 seconds while reading the failure switch | If DynamoDB is often slow |
+| "Only one AI call" needs Valkey | If Valkey is down, identical questions each call the AI | Left out on purpose |
+| The question limit also needs Valkey | If Valkey is down, each app copy counts by itself, so visitors can ask more | If we see misuse |
+| Each region has one Valkey server | If it fails, the cache is empty until a new one is ready and rebuilt. Users still get answers from the AI | Before real users |
+
+## AWS
+
+| Limit | What happens | When to fix it |
+| --- | --- | --- |
+| Both regions share one certificate record | Destroying one region removes it for both. The other certificate still works, but cannot renew | Apply the remaining region again |
+| `use1.` and `usw2.` have no failover | If that region is down, its address is down | On purpose. The shared `api.` address will fail over |
+| A running region costs money all day | About $2.60 a day by our estimate, even with no visitors | Destroy it when nobody is testing |
+
+## Not tested yet
+
+- Oregon, copying the table between regions, and failover.
+- A cache rebuild and the failure switch on AWS. Both pass on a laptop.
+- The web page on Amplify. The live API only accepts browser calls from `http://localhost:5173`.
+- Many users at the same time.
