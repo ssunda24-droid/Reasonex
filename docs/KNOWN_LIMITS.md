@@ -39,7 +39,7 @@ What Reasonex cannot do yet, or does imperfectly. Each entry says what happens a
 
 ## Not tested yet
 
-- Oregon, copying the table between regions, and failover.
+- The app in Oregon, copying from Oregon back to Virginia, and failover.
 - A cache rebuild and the failure switch on AWS. Both pass on a laptop.
 - The web page on Amplify. The live API only accepts browser calls from `http://localhost:5173`.
 - Many users at the same time.
