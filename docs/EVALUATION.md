@@ -102,6 +102,8 @@ An answer that was cut off, blocked or empty is never saved. We have not compare
 - The opposite words come from a list, so a pair that is not in the list can still get through.
 - We wrote the questions ourselves, and chose the checks and threshold using them. Real questions may give worse results.
 - Only English was tested.
+- **"How do I copy a file from S3 to EC2?" and "How do I copy a file to S3 from EC2?" still share an answer** (similarity 0.97). The swap check looks at the words around "to", but does not understand "from".
+- "How do I upgrade Python 2 to Python 3?" can miss a good match, because "Python" is on both sides of "to". The answer is still right, but we pay for the AI again.
 
 ## Future improvement: few-shot prompting
 

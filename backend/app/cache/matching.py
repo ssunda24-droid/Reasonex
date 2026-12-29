@@ -33,6 +33,8 @@ NEGATIVE = re.compile(r"\b(not|cannot|never|without|off|\w+n't)\b")
 # The words on each side of these are not the same if we swap them.
 DIRECTION_WORDS = {"to", "into", "than"}
 
+# These can be on both sides of "to" without anything being swapped.
+SMALL_WORDS = {"a", "an", "the"}
 
 def get_words(question: str) -> list[str]:
     """Split into small-letter words. Drop the last "s", so "pros" matches "pro"."""
@@ -76,7 +78,8 @@ def _is_swapped(question: str, saved_question: str) -> bool:
 
 def _split_at_direction(question: str) -> tuple[set[str], set[str]]:
     """Return the words before and after the last direction word."""
-    words = get_words(question)
+        # Leave out small words, so "a file to a server" does not look swapped.
+    words = [word for word in get_words(question) if word not in SMALL_WORDS]
     places = [i for i, word in enumerate(words) if word in DIRECTION_WORDS]
     if not places:
         return set(), set()

@@ -51,6 +51,11 @@ def test_similar_questions_with_different_answers(question, saved_question):
         ("What are the benefits of RAG?", "What are the advantages of RAG?"),
         ("Explain the pros and cons of RAG", "What are the pros and cons of RAG?"),
         ("Why doesn't my-app start?", "Why does my-app not start?"),
+                # "a" is on both sides of "to", but nothing was swapped.
+        (
+            "How can I connect a Lambda function to a VPC?",
+            "How do I connect a Lambda function to a VPC?",
+        ),
     ],
 )
 def test_same_meaning_can_share_an_answer(question, saved_question):
