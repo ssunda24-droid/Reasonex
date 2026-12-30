@@ -5,6 +5,7 @@ What changed in Reasonex, newest first. Add one line for each pull request, unde
 ## 2026-12-28
 
 - Added a region status section showing which AWS region answered the last question and whether it is primary or secondary.
+- Added Route 53 health checks and automatic DNS failover between Virginia and Oregon.
 - **Deployed Virginia.** Two app copies run at `https://use1.reasonex.barath.fyi`. Phase 3 is done: "What is RAG?" was a miss, and "Can you explain RAG?" was a cache hit.
 - Added the `usw2.reasonex.barath.fyi` address for Oregon, this changelog, the learnings and the known limits. ([#31](https://github.com/ssunda24-droid/Reasonex/pull/31))
 - Added the `use1.reasonex.barath.fyi` address for Virginia. ([#29](https://github.com/ssunda24-droid/Reasonex/pull/29))
