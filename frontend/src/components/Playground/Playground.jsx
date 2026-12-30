@@ -18,8 +18,9 @@ export default function Playground({ onAnswer }) {
     setResult(null)
     setError('')
     try {
-      setResult(await askQuestion(question))
-      onAnswer()
+      const response = await askQuestion(question)
+      setResult(response)
+      onAnswer(response)
     } catch (problem) {
       setError(problem.message)
     } finally {
