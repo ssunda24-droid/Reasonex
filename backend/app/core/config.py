@@ -42,7 +42,8 @@ class Settings(BaseSettings):
 
     # ---------- Cache rules ----------
     # How similar two questions must be to share an answer (1.0 = same meaning).
-    similarity_threshold: float = Field(default=0.80, ge=0, le=1)
+    # benchmarks/accuracy.py measures this. See docs/EVALUATION.md before changing it.
+    similarity_threshold: float = Field(default=0.85, ge=0, le=1)
     cache_ttl_seconds: int = Field(default=86_400, gt=0)  # keep answers for 1 day
     max_question_length: int = Field(default=2_000, gt=0)  # longer returns 413
 
