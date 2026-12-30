@@ -6,7 +6,7 @@ What Reasonex cannot do yet, or does imperfectly. Each entry says what happens a
 
 | Limit | What happens | When to fix it |
 | --- | --- | --- |
-| Swapped or opposite questions look the same | "S3 to EC2" can get the answer for "EC2 to S3" | Now. [#28](https://github.com/ssunda24-droid/Reasonex/pull/28) fixes most cases |
+| Some different questions still share an answer | "From S3 to EC2" can get the answer for "to S3 from EC2", and "When was the telephone invented?" can get the answer for "Who invented the telephone?". More in the [evaluation](EVALUATION.md#known-problems) | Before real users |
 | The safety rules are a word list | Some private questions still get cached, such as "Where does John Smith live?". Do not enter real private data | Before real users |
 | The safety rules are strict | Some harmless questions, such as "How old is the universe?", skip the cache and cost an AI call | If too many questions skip the cache |
 | Safety rules exist only in English | Other languages always skip the cache | If we support another language |
@@ -45,4 +45,5 @@ What Reasonex cannot do yet, or does imperfectly. Each entry says what happens a
 - The failure switch on AWS. It passes on a laptop.
 - A rebuild with many saved answers. On AWS we have only restored one.
 - The web page on Amplify. The live API only accepts browser calls from `http://localhost:5173`.
+- The response time test on AWS. We have only run it on a laptop.
 - Many users at the same time.
