@@ -4,6 +4,7 @@ What changed in Reasonex, newest first. Add one line for each pull request, unde
 
 ## 2026-12-30
 
+- Put the web page on Amplify at `https://reasonex.amplify.app`, and allowed it to call the API in both regions.
 - **Finished Phase 4.** After a rebuild, Oregon answered "What is RAG?" from the answer saved in Virginia.
 - Added a response time test. On a laptop, a miss took 1,425 ms, a similar hit 189 ms and an exact hit 12 ms (middle values).
 - Stopped the cache from sharing answers between most swapped or opposite questions, raised the similarity limit to 0.85, and added an accuracy test. ([#28](https://github.com/ssunda24-droid/Reasonex/pull/28))

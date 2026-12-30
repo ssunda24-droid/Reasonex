@@ -82,5 +82,10 @@ variable "dynamodb_table_name" {
 variable "allowed_origins" {
   description = "Allowed frontend origins for CORS"
   type        = list(string)
-  default     = ["http://localhost:5173"]
+
+  # Browsers may only call our API from these pages. No "/" at the end.
+  default = [
+    "http://localhost:5173",
+    "https://reasonex.amplify.app"
+  ]
 }

@@ -44,6 +44,6 @@ What Reasonex cannot do yet, or does imperfectly. Each entry says what happens a
 - Failover from Virginia to Oregon.
 - The failure switch on AWS. It passes on a laptop.
 - A rebuild with many saved answers. On AWS we have only restored one.
-- The web page on Amplify. The live API only accepts browser calls from `http://localhost:5173`.
+- The web page on Amplify getting answers from the live API.
 - The response time test on AWS. We have only run it on a laptop.
 - Many users at the same time.
