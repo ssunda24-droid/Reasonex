@@ -22,11 +22,14 @@ from app.inference.bedrock import AiError, AiTimeoutError
 from app.inference.gateway import ChatGateway
 from app.main import app
 
-# Made-up meanings: the first two questions are close, the last one is not.
+# Made-up meanings: the RAG questions are close, and DNS is not.
 MEANINGS = {
     "What is RAG?": [1.0, 0.0],
     "Can you explain RAG?": [0.9, 0.1],
     "What is DNS?": [0.0, 1.0],
+    # Titan scores these two 0.98, but they need different answers.
+    "How do I copy a file from S3 to EC2?": [0.70, 0.71],
+    "How do I copy a file from EC2 to S3?": [0.71, 0.70],
 }
 
 
@@ -165,6 +168,13 @@ def test_same_question_is_an_exact_hit(gateway, ai):
     assert second.answer == first.answer
     assert second.net_cost_saved > 0
     assert ai.llm_calls == 1
+
+
+def test_swapped_question_does_not_reuse_the_answer(gateway, ai):
+    gateway.answer("How do I copy a file from S3 to EC2?")
+    response = gateway.answer("How do I copy a file from EC2 to S3?")
+    assert response.cache_status == CacheStatus.MISS
+    assert ai.llm_calls == 2
 
 
 def test_same_meaning_is_a_semantic_hit(gateway, ai):

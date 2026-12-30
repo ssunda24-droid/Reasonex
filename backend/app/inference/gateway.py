@@ -11,7 +11,7 @@ from botocore.exceptions import BotoCoreError, ClientError
 from valkey.exceptions import ValkeyError
 
 from app.analytics.costs import embedding_cost, guess_llm_cost, llm_cost
-from app.cache.matching import make_cache_id
+from app.cache.matching import has_different_meaning, make_cache_id
 from app.cache.safety import is_safe_to_cache
 from app.contracts.interfaces import (
     AnswerGenerator,
@@ -131,7 +131,12 @@ class ChatGateway:
         embedding = self.embedder.embed(question)
         paid = embedding_cost(self.settings, embedding.input_tokens)
         match = self.store.find_closest(self.scope, embedding.vector)
-        if match and match.similarity_score >= self.settings.similarity_threshold:
+        if (
+            match
+            and match.similarity_score >= self.settings.similarity_threshold
+            # "S3 to EC2" and "EC2 to S3" look alike, but need different answers.
+            and not has_different_meaning(question, match.entry.question)
+        ):
             result = self._hit(CacheStatus.SEMANTIC_HIT, match.entry, question)
             result.similarity_score = match.similarity_score
             result.embedding_cost = paid

@@ -145,3 +145,18 @@ dd {
 .metrics h2 {
   font-size: 20px;
 }
+
+/* ---------- Region status ---------- */
+.region-status {
+  margin-top: 32px;
+  padding-top: 24px;
+  border-top: 1px solid var(--line);
+}
+
+.region-status h2 {
+  font-size: 20px;
+}
+
+.region-status p {
+  color: var(--quiet);
+}
