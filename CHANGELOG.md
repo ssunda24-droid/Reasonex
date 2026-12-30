@@ -2,12 +2,22 @@
 
 What changed in Reasonex, newest first. Add one line for each pull request, under the day you write it. Deployments get a line too.
 
+## 2026-12-30
+
+- **Finished Phase 4.** After a rebuild, Oregon answered "What is RAG?" from the answer saved in Virginia.
+
+## 2026-12-29
+
+- **Deployed Oregon.** Two app copies run at `https://usw2.reasonex.barath.fyi`.
+
 ## 2026-12-28
 
+- **Copied the DynamoDB table to Oregon.** An answer saved in Virginia reached Oregon in about 1 second (one test).
 - Added a region status section showing which AWS region answered the last question and whether it is primary or secondary.
 - Added Route 53 health checks and automatic DNS failover between Virginia and Oregon.
 - **Deployed Virginia.** Two app copies run at `https://use1.reasonex.barath.fyi`. Phase 3 is done: "What is RAG?" was a miss, and "Can you explain RAG?" was a cache hit.
 - Added the `usw2.reasonex.barath.fyi` address for Oregon, this changelog, the learnings and the known limits. ([#31](https://github.com/ssunda24-droid/Reasonex/pull/31))
+- Added the setup that copies the DynamoDB table to Oregon. ([#30](https://github.com/ssunda24-droid/Reasonex/pull/30))
 - Added the `use1.reasonex.barath.fyi` address for Virginia. ([#29](https://github.com/ssunda24-droid/Reasonex/pull/29))
 - Added HTTPS certificates, and the location of the admin key. ([#27](https://github.com/ssunda24-droid/Reasonex/pull/27))
 - Added the app service (ECS), load balancer and logs. ([#24](https://github.com/ssunda24-droid/Reasonex/pull/24))

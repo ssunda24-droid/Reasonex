@@ -4,6 +4,14 @@ What surprised us, and what we do differently now. Add an entry when something b
 
 ## AWS and Terraform
 
+### Check for saved answers before testing a rebuild
+We were about to test the rebuild in Oregon, but the table had no saved answers. They expire after one day, and the last one was from the day before.
+**Now:** ask Virginia a new question first, then run the rebuild in Oregon.
+
+### The first table copy can fail, then work
+Our first try to copy the DynamoDB table stopped with "security token is invalid". AWS created its copying role during that same run, so the role was probably not ready yet. The second try worked and took 12 minutes.
+**Now:** if this happens in a new AWS account, check the plan again and retry once.
+
 ### Start with zero app copies
 The app image can only be uploaded after Terraform creates the image storage. If the app service starts with two copies straight away, there is no image yet and the copies fail.
 **Now:** create a new region with `desired_count=0`, upload the image, then start two copies.

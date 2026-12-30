@@ -18,6 +18,7 @@ What Reasonex cannot do yet, or does imperfectly. Each entry says what happens a
 | Answers are saved to DynamoDB after the reply | If the app crashes at that moment, a rebuild cannot restore that answer | Only if losing one is a real problem |
 | `/v1/metrics` reads every request each time | It gets slower as requests add up | When we have more than a few thousand requests |
 | The rebuild lock lasts 5 minutes | If Valkey freezes during a rebuild, the next one can return 409 for up to 5 minutes | If rebuilds take longer than 5 minutes |
+| Saved answers last one day | A rebuild restores nothing if nobody asked a new question in the last day | Raise `CACHE_TTL_SECONDS` if we need them longer |
 | No live copying between the two caches | Oregon's cache is empty until someone runs a rebuild | Left out on purpose |
 
 ## Availability
@@ -40,7 +41,8 @@ What Reasonex cannot do yet, or does imperfectly. Each entry says what happens a
 
 ## Not tested yet
 
-- Oregon, copying the table between regions, and failover.
-- A cache rebuild and the failure switch on AWS. Both pass on a laptop.
+- Failover from Virginia to Oregon.
+- The failure switch on AWS. It passes on a laptop.
+- A rebuild with many saved answers. On AWS we have only restored one.
 - The web page on Amplify. The live API only accepts browser calls from `http://localhost:5173`.
 - Many users at the same time.
