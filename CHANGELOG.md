@@ -4,6 +4,7 @@ What changed in Reasonex, newest first. Add one line for each pull request, unde
 
 ## 2026-12-31
 
+- Wrote [ARCHITECTURE.md](docs/ARCHITECTURE.md): request flow, data, network, failure cases and decisions.
 - Rewrote the README with results, diagrams and screenshots. Added an app icon, which the web page shows after the next deploy.
 - Measured real questions on AWS: Oregon answered about 90 saved questions per second. Raised its question limit for the test and put it back. Added `benchmarks/question_load.py`. ([Results](RESULTS.md#real-questions))
 - Measured a failover as a visitor: none of 30 questions failed, and an answer took 324 ms instead of 194 ms (middle values). Also measured many requests at once on AWS. Added `benchmarks/visitor.py` and `benchmarks/load.py`. ([Results](RESULTS.md#what-a-visitor-notices))

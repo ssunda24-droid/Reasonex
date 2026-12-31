@@ -18,7 +18,7 @@ When a new question means the same as a saved one, Reasonex returns the saved an
 ![Terraform](https://img.shields.io/badge/Terraform-1.10+-dcdcef?style=flat-square&logo=terraform&logoColor=white&labelColor=22292e)
 ![Docker](https://img.shields.io/badge/Docker-Compose-dcdcef?style=flat-square&logo=docker&logoColor=white&labelColor=22292e)
 
-[Live page](https://reasonex.barath.fyi) · [Results](RESULTS.md) · [API](docs/API_CONTRACT.md) · [Changelog](CHANGELOG.md) · [Learnings](docs/LEARNINGS.md)
+[Live page](https://reasonex.barath.fyi) · [Results](RESULTS.md) · [Architecture](docs/ARCHITECTURE.md) · [API](docs/API_CONTRACT.md) · [Changelog](CHANGELOG.md) · [Learnings](docs/LEARNINGS.md)
 
 </div>
 
@@ -110,6 +110,8 @@ flowchart TB
 - **The cache can be lost, the database keeps the answers.** Each region has its own Valkey. A rebuild fills it from DynamoDB without calling the AI: 19 answers took 0.1 seconds.
 - **The page does not wait for DNS.** When Virginia returns an error, the page asks Oregon straight away. The shared address needs almost 3 minutes to move.
 - **Costs are limited.** Each visitor can ask 10 questions a minute, and each region answers 200 a day.
+
+[ARCHITECTURE.md](docs/ARCHITECTURE.md) explains the details, the failure cases and why we chose them.
 
 ## Built with
 
@@ -229,7 +231,7 @@ backend/          FastAPI app and its tests
 frontend/         React page
 infrastructure/   Terraform: shared modules, and one setup each for global and both regions
 benchmarks/       Accuracy, speed, load and failover tests
-docs/             API contract, evaluation, known limits and learnings
+docs/             Architecture, API contract, evaluation, known limits and learnings
 ```
 
 ## Known limits
