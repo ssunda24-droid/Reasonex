@@ -4,6 +4,7 @@ What changed in Reasonex, newest first. Add one line for each pull request, unde
 
 ## 2026-12-31
 
+- **Version 1.0.0.** Added the MIT license, third-party notices, and the security and contributing guides.
 - Wrote [ARCHITECTURE.md](docs/ARCHITECTURE.md): request flow, data, network, failure cases and decisions.
 - Rewrote the README with results, diagrams and screenshots. Added an app icon, which the web page shows after the next deploy.
 - Measured real questions on AWS: Oregon answered about 90 saved questions per second. Raised its question limit for the test and put it back. Added `benchmarks/question_load.py`. ([Results](RESULTS.md#real-questions))

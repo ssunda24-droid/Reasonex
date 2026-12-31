@@ -10,6 +10,7 @@ When a new question means the same as a saved one, Reasonex returns the saved an
 
 [![Release](https://img.shields.io/github/v/release/ssunda24-droid/Reasonex?style=flat-square&labelColor=22292e&color=cde6d3)](https://github.com/ssunda24-droid/Reasonex/releases)
 ![Last commit](https://img.shields.io/github/last-commit/ssunda24-droid/Reasonex?style=flat-square&labelColor=22292e&color=cde6d3)
+[![License](https://img.shields.io/badge/license-MIT-cde6d3?style=flat-square&labelColor=22292e)](LICENSE)
 ![AWS regions](https://img.shields.io/badge/AWS_regions-2-f5d8c3?style=flat-square&labelColor=22292e)
 
 ![Python](https://img.shields.io/badge/Python-3.15-dcdcef?style=flat-square&logo=python&logoColor=white&labelColor=22292e)
@@ -253,3 +254,11 @@ See [Releases](https://github.com/ssunda24-droid/Reasonex/releases) for the vers
 | [Smruthi Sundar](https://github.com/ssunda24-droid) | Semantic cache and AI gateway |
 | [Barath Suresh](https://github.com/barathsuresh) | Data persistence, cache recovery and metrics |
 | [Tharunya Sundar](https://github.com/TharunyaSundar) | Multi-region infrastructure and disaster recovery |
+
+## Contributing and security
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for how to make a change, and [SECURITY.md](SECURITY.md) for how to report a security problem.
+
+## License
+
+[MIT](LICENSE). The fonts and libraries we use have their own licenses, listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
