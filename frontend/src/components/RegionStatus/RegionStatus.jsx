@@ -1,31 +1,17 @@
-
-// Shows which region answered the last question.
+// Shows both regions, and which one answered the last question.
 const REGIONS = {
-  'us-east-1': { name: 'Virginia', role: 'Primary' },
-  'us-west-2': { name: 'Oregon', role: 'Secondary' },
+  'us-east-1': { name: 'Virginia', role: 'primary' },
+  'us-west-2': { name: 'Oregon', role: 'backup' },
 }
 
 export default function RegionStatus({ region }) {
-  const details = REGIONS[region]
-
   return (
-    <section className="region-status" aria-live="polite">
-      <h2>Region status</h2>
-
-      {region ? (
-        <dl>
-          <div>
-            <dt>Last serving region</dt>
-            <dd>{details ? `${details.name} (${region})` : region}</dd>
-          </div>
-          <div>
-            <dt>Region role</dt>
-            <dd>{details?.role ?? 'Unknown'}</dd>
-          </div>
-        </dl>
-      ) : (
-        <p>Ask a question to see which region answers.</p>
-      )}
+    <section className="regions" aria-label="Regions" aria-live="polite">
+      {Object.entries(REGIONS).map(([id, { name, role }]) => (
+        <p key={id} className={id === region ? 'answered' : undefined}>
+          {name} ({id}), {id === region ? 'answered' : role}
+        </p>
+      ))}
     </section>
   )
 }
