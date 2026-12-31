@@ -10,7 +10,9 @@ module "dynamodb" {
 module "amplify" {
   source = "../../modules/amplify"
 
-  name = "reasonex"
+  name        = "reasonex"
+  zone_name   = "barath.fyi"
+  domain_name = "reasonex.barath.fyi"
 }
 
 locals {

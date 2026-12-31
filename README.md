@@ -51,6 +51,8 @@ It leaves the state storage, the admin keys, the domain and the hand-made web pa
 
 ### The web page
 
+The page is at <https://reasonex.barath.fyi>. After the first deploy, AWS can take a while to turn on HTTPS for it. Until then, use the address from `terraform -chdir=infrastructure/terraform/environments/global output page_url`.
+
 Applying `global` again uploads the page if its files changed. Merging alone does not update it. To upload it without Terraform, run this from the main folder:
 
 ```bash
