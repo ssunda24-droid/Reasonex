@@ -36,18 +36,20 @@ What Reasonex cannot do yet, or does imperfectly. Each entry says what happens a
 | --- | --- | --- |
 | Both regions share one certificate record | Destroying one region removes it for both. The other certificate still works, but cannot renew | Apply the remaining region again |
 | `use1.` and `usw2.` have no failover | If that region is down, its address is down | On purpose. The shared `api.` address will fail over |
-| DNS failover is not instant | Health checks, cached DNS answers and open connections can delay switching between regions | Measure the delay during failover testing |
+| DNS failover is not instant | Oregon took 2 min 36 s to take over in our one test | If visitors cannot wait that long |
 | The page only tries the backup region after an error | If Virginia goes silent instead of returning an error, visitors wait up to 70 seconds and then see a message | If a silent failure happens |
 | Merging does not update the Terraform web page | Visitors see the old page until someone applies `global` | If the page changes often |
+| Terraform deploys the code on your laptop | Applying from an old branch puts old code on AWS | If more than one person deploys often |
+| Old app images are never deleted | Each new version stays in both regions and costs a little storage | If there are many versions |
+| `make destroy` needs one deploy first | Regions created before this change still refuse to delete image storage that holds images | Fixed by the next `make deploy` |
 | A running region costs money all day | About $2.60 a day by our estimate, even with no visitors | Destroy it when nobody is testing |
 
 ## Not tested yet
 
-- Failover from Virginia to Oregon.
-- The failure switch on AWS. It passes on a laptop.
+- `make failover` on AWS. We did the first failover test by hand.
 - A rebuild with many saved answers. On AWS we have only restored one.
-- The web page on Amplify getting answers from the live API.
 - The response time test on AWS. We have only run it on a laptop.
 - The web page switching to Oregon by itself on AWS.
+- Uploading the app image with Terraform, and `make setup`, `make deploy` and `make destroy` on AWS. We tested them with fake AWS commands.
 - Uploading the page with Terraform. The build and zip work, but there is no Amplify app to upload to yet.
 - Many users at the same time.

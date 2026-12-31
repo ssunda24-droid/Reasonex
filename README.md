@@ -1,14 +1,53 @@
 # Reasonex
 Multi-region semantic cache for LLM applications
 
-## Deploy with Terraform
+Run `make` to see all short commands.
 
-Log in with `aws login`, then apply in this order. You need Node, zip and Docker on your laptop.
+## Run on a laptop
 
-1. **`environments/global`** creates the DynamoDB table and the Amplify app, then builds and uploads the web page.
-2. **`environments/us-east-1`** and **`environments/us-west-2`** create everything else. They read the page address from step 1, so the API accepts calls from it. For a new region, apply with `desired_count=0`, upload the app image, then apply with two copies.
+You need Docker, uv and Node. Copy `.env.example` to `.env`, fill in the admin key, and log in with `aws login`, because answers come from the real Bedrock.
 
-Before step 2, the admin key must exist in SSM as `/reasonex/admin-key` in each region.
+```bash
+make start   # databases
+make api     # API, in its own terminal
+make page    # web page, in its own terminal
+make test    # all tests
+```
+
+## Deploy to AWS
+
+You need Docker, Node, zip, Terraform and the AWS CLI. Log in with `aws login`, and deploy from the latest `main`: Terraform uploads the code that is on your laptop.
+
+```bash
+make setup    # once per AWS account: state storage and admin key
+make plan     # look at the changes first
+make deploy   # asks "yes" for each part
+```
+
+`make deploy` applies three setups in this order:
+
+1. **`global`** creates the DynamoDB table and the Amplify app, then builds and uploads the web page.
+2. **`us-east-1`**, then **`us-west-2`**, create everything else. Each one builds the app image, uploads it, and only then starts the app copies. New code gets a new image tag, so the copies are replaced.
+
+For another AWS account, first change the account number in each `backend.tf`. The domain must already be in Route 53.
+
+### Test the failover
+
+```bash
+make failover   # asks "yes" first
+```
+
+It turns on Virginia's failure switch, times how long Oregon takes to answer, and turns Virginia back on. Visitors get errors for a few minutes. If your laptop switches off in the middle, run `make recover`.
+
+### Delete everything
+
+```bash
+make destroy   # asks "yes" for each part
+```
+
+It deletes Oregon, then Virginia, then `global`. This cannot be undone. The regions cost almost all of the money. To keep the saved answers and metrics, answer "no" at `global`, which comes last.
+
+It leaves the state storage, the admin keys, the domain and the hand-made web page.
 
 ### The web page
 

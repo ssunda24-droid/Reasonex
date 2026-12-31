@@ -4,6 +4,9 @@ What changed in Reasonex, newest first. Add one line for each pull request, unde
 
 ## 2026-12-30
 
+- Added `make failover`, which breaks Virginia, times the switch to Oregon and always repairs Virginia. Not run on AWS yet.
+- **Finished Phase 5.** With Virginia's failure switch on, the web page showed answers from Oregon after 2 min 36 s. ([Results](RESULTS.md#failover))
+- Terraform now builds and uploads the app image. Added a `Makefile`, so `make deploy` deploys everything in the right order and `make destroy` deletes it. Not applied yet.
 - The web page now asks Oregon straight away when Virginia fails, instead of waiting for the shared address to move.
 - Added the Amplify app to Terraform. Applying it also uploads the web page and lets it call the API. Not applied yet.
 - Put the web page on Amplify at `https://reasonex.amplify.app`, and allowed it to call the API in both regions.
