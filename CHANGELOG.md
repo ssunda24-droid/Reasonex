@@ -5,7 +5,7 @@ What changed in Reasonex, newest first. Add one line for each pull request, unde
 ## 2026-12-30
 
 - The web page now asks Oregon straight away when Virginia fails, instead of waiting for the shared address to move.
-- Added the Amplify app to Terraform, and a script that uploads the web page. Not applied yet.
+- Added the Amplify app to Terraform. Applying it also uploads the web page and lets it call the API. Not applied yet.
 - Put the web page on Amplify at `https://reasonex.amplify.app`, and allowed it to call the API in both regions.
 - **Finished Phase 4.** After a rebuild, Oregon answered "What is RAG?" from the answer saved in Virginia.
 - Added a response time test. On a laptop, a miss took 1,425 ms, a similar hit 189 ms and an exact hit 12 ms (middle values).

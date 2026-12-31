@@ -10,7 +10,7 @@ A semantic cache for AI answers. When a new question means the same as a saved o
 - ElastiCache for Valkey, node-based, with vector search
 - DynamoDB global table, ECS Fargate, ECR, load balancer (ALB), Route 53, CloudWatch
 - React and JavaScript for one web page, hosted on AWS Amplify
-- Docker Compose for local work, Terraform for all AWS resources. `frontend/deploy.sh` uploads the web page to Amplify
+- Docker Compose for local work, Terraform for all AWS resources. It also runs `frontend/deploy.sh`, which uploads the web page to Amplify
 
 ## Project purpose
 
