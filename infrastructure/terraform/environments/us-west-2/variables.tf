@@ -80,7 +80,6 @@ variable "allowed_origins" {
   # Browsers may only call our API from these pages. No "/" at the end.
   default = [
     "http://localhost:5173",
-    "https://reasonex.amplify.app",
     "https://reasonex.barath.fyi"
   ]
 }
