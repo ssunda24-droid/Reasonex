@@ -4,6 +4,10 @@ What surprised us, and what we do differently now. Add an entry when something b
 
 ## AWS and Terraform
 
+### A load test uses up the daily question limit
+We raised the question limit in Oregon, asked 570 questions and put the limit back to 200 a day. The count stayed, so Oregon refused every question until midnight UTC, about an hour later. The page does not switch regions for a 429.
+**Now:** run such a test shortly before midnight UTC, and only in the backup region.
+
 ### Check for saved answers before testing a rebuild
 We were about to test the rebuild in Oregon, but the table had no saved answers. They expire after one day, and the last one was from the day before.
 **Now:** ask Virginia a new question first, then run the rebuild in Oregon.

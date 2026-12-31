@@ -91,6 +91,23 @@ Measured on 2026-12-31 on AWS with `benchmarks/load.py`, from one laptop over th
 | 10 | 2,394 | 217 | 45 ms | 49 ms | 104 ms |
 | 25 | 3,139 | 281 | 88 ms | 155 ms | 337 ms |
 
+### Real questions
+
+Measured on 2026-12-31 on AWS with `benchmarks/question_load.py`, against the two app copies in Oregon. We raised the question limit in Oregon for a few minutes, and then put it back. All 570 questions were answered.
+
+| Questions | Users | Asked | Per second | Middle | 95% faster than | Slowest | Middle in the app |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Saved | 1 | 50 | 19 | 49 ms | 52 ms | 63 ms | 1.2 ms |
+| Saved | 10 | 200 | 85 | 70 ms | 205 ms | 427 ms | 1.5 ms |
+| Saved | 25 | 300 | 93 | 158 ms | 518 ms | 910 ms | 4.9 ms |
+| New | 10 | 20 | 6 | 1,400 ms | 1,757 ms | 1,757 ms | 1,348 ms |
+
+From 10 to 25 users, the number per second hardly grew, but the wait more than doubled. So this setup answers about 90 saved questions per second. Each row took only a few seconds, so this is a short burst and not a long test. We did not find out what the limit is caused by.
+
+The 20 new answers cost an estimated $0.0084. These 570 questions are also in the live totals of `/v1/metrics`, so its hit rate now looks better than normal use.
+
+### Same question, and the limit
+
 Ten identical new questions at the same moment made 1 AI call in Virginia and 1 in Oregon. The other 9 in each region were exact hits.
 
 We also asked 12 questions within one minute. 10 were answered and 2 got a 429, as the limit says.
