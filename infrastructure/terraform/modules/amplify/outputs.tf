@@ -4,6 +4,6 @@ output "app_id" {
 }
 
 output "page_url" {
-  description = "Add this to allowed_origins in both regions"
+  description = "Both regions read this, so their API accepts calls from the page"
   value       = "https://${aws_amplify_branch.main.branch_name}.${aws_amplify_app.this.default_domain}"
 }

@@ -1,5 +1,16 @@
 data "aws_caller_identity" "current" {}
 
+# The page address comes from the global setup, so apply that one first.
+data "terraform_remote_state" "global" {
+  backend = "s3"
+
+  config = {
+    bucket = "reasonex-terraform-state-${data.aws_caller_identity.current.account_id}"
+    key    = "global/terraform.tfstate"
+    region = "us-east-1"
+  }
+}
+
 data "aws_iam_policy" "dynamodb" {
   name = "reasonex-app-dynamodb"
 }
@@ -37,7 +48,7 @@ module "ecs" {
     VALKEY_PORT          = "6379"
     VALKEY_TLS           = "true"
     DYNAMODB_TABLE_NAME  = var.dynamodb_table_name
-    ALLOWED_ORIGINS      = jsonencode(var.allowed_origins)
+    ALLOWED_ORIGINS      = jsonencode(compact(concat(var.allowed_origins, [try(data.terraform_remote_state.global.outputs.page_url, "")])))
   }
 
   secret_arns = {
