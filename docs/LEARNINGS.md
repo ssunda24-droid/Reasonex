@@ -16,6 +16,10 @@ Our first try to copy the DynamoDB table stopped with "security token is invalid
 The app image can only be uploaded after Terraform creates the image storage. If the app service starts with two copies straight away, there is no image yet and the copies fail.
 **Now:** Terraform uploads the image itself, before it starts the copies.
 
+### A long Terraform run can lose the AWS login
+While destroying Oregon, Terraform stopped after 16 minutes with "failed to refresh cached credentials". The `aws login` session is renewed about every 15 minutes, and Terraform could not renew it. AWS was slow to release the certificate of a deleted load balancer, which made the run that long. Nothing was damaged.
+**Now:** run `aws login`, then run the same command again. Terraform continues where it stopped.
+
 ### Do not open a new address before it exists
 If someone opens an address too early, their internet provider can remember "does not exist" for up to 15 minutes. It then looks broken after the deployment.
 **Now:** open a new address only after the deployment has finished.

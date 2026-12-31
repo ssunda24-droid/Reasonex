@@ -32,3 +32,16 @@ Measured on 2026-12-30 on AWS: one test, from one laptop, correct to about 2 sec
 | Virginia is back, and answers | 2 min 56 s | Answers from Oregon, no errors |
 
 The web page did not ask Oregon by itself yet. Run the test again with `make failover`.
+
+## Rebuild from zero
+
+Measured on 2026-12-31 on AWS, one time. We destroyed everything Terraform manages, checked that nothing was left, and built it again. We ran the same Terraform steps as `make destroy` and `make deploy`, one at a time.
+
+| Setup | Destroy | Build, until the app copies were healthy |
+| --- | --- | --- |
+| `global` (database and web page) | 2 min 7 s | 2 min 30 s |
+| Virginia | 11 min 19 s | 6 min 46 s |
+| Oregon | About 28 min, because we had to run it twice | 6 min 49 s |
+| **Everything** | 31 min, partly at the same time | 16 min |
+
+After the build, all three plans said "No changes". On the new page we got a miss, an exact hit, a similar hit and a not cached answer from Virginia. Oregon answered on its own address, and both regions showed the same totals.
