@@ -16,7 +16,8 @@ resource "aws_ecr_repository" "this" {
     encryption_type = "AES256"
   }
 
-  force_delete = false
+  # Destroy also deletes the images. We can always build them again from the code.
+  force_delete = true
 
   tags = merge(var.tags, {
     Name = var.repository_name

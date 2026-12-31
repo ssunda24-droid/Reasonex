@@ -3,7 +3,7 @@ TF := infrastructure/terraform/environments
 SETUPS := global us-east-1 us-west-2
 REGIONS := us-east-1 us-west-2
 
-.PHONY: help start api page test setup plan deploy
+.PHONY: help start api page test setup plan deploy destroy
 
 help: ## Show this list
 	@grep -E '^[a-z]+:.*##' $(MAKEFILE_LIST) | awk -F ':.*## ' '{printf "make %-8s %s\n", $$1, $$2}'
@@ -34,3 +34,9 @@ deploy: ## AWS: apply everything in the right order, asks "yes" for each part
 	@for setup in $(SETUPS); do echo "== $$setup"; \
 	terraform -chdir=$(TF)/$$setup init -input=false > /dev/null && \
 	terraform -chdir=$(TF)/$$setup apply || exit 1; done
+
+# The reverse order of deploy, because the regions use the database permission from global.
+destroy: ## AWS: delete everything, asks "yes" for each part
+	@for setup in us-west-2 us-east-1 global; do echo "== $$setup"; \
+	terraform -chdir=$(TF)/$$setup init -input=false > /dev/null && \
+	terraform -chdir=$(TF)/$$setup destroy || exit 1; done

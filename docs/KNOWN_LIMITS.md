@@ -41,6 +41,7 @@ What Reasonex cannot do yet, or does imperfectly. Each entry says what happens a
 | Merging does not update the Terraform web page | Visitors see the old page until someone applies `global` | If the page changes often |
 | Terraform deploys the code on your laptop | Applying from an old branch puts old code on AWS | If more than one person deploys often |
 | Old app images are never deleted | Each new version stays in both regions and costs a little storage | If there are many versions |
+| `make destroy` needs one deploy first | Regions created before this change still refuse to delete image storage that holds images | Fixed by the next `make deploy` |
 | A running region costs money all day | About $2.60 a day by our estimate, even with no visitors | Destroy it when nobody is testing |
 
 ## Not tested yet
@@ -51,6 +52,6 @@ What Reasonex cannot do yet, or does imperfectly. Each entry says what happens a
 - The web page on Amplify getting answers from the live API.
 - The response time test on AWS. We have only run it on a laptop.
 - The web page switching to Oregon by itself on AWS.
-- Uploading the app image with Terraform, and `make setup` and `make deploy` on AWS. We tested them with fake AWS commands.
+- Uploading the app image with Terraform, and `make setup`, `make deploy` and `make destroy` on AWS. We tested them with fake AWS commands.
 - Uploading the page with Terraform. The build and zip work, but there is no Amplify app to upload to yet.
 - Many users at the same time.

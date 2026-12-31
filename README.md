@@ -31,6 +31,16 @@ make deploy   # asks "yes" for each part
 
 For another AWS account, first change the account number in each `backend.tf`. The domain must already be in Route 53.
 
+### Delete everything
+
+```bash
+make destroy   # asks "yes" for each part
+```
+
+It deletes Oregon, then Virginia, then `global`. This cannot be undone. The regions cost almost all of the money. To keep the saved answers and metrics, answer "no" at `global`, which comes last.
+
+It leaves the state storage, the admin keys, the domain and the hand-made web page.
+
 ### The web page
 
 Applying `global` again uploads the page if its files changed. Merging alone does not update it. To upload it without Terraform, run this from the main folder:
