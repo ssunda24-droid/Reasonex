@@ -49,13 +49,18 @@ resource "aws_route53_record" "certificate" {
   allow_overwrite = true
 }
 
-# Sends visitors to the page.
+# Sends visitors to the page. Amplify creates the same record by itself. It is here too, so
+# destroy always removes it. The type must match Amplify's, or AWS refuses it.
 resource "aws_route53_record" "page" {
   zone_id = data.aws_route53_zone.this.zone_id
   name    = var.domain_name
-  type    = "CNAME"
-  records = [local.page_record[2]]
-  ttl     = 300
+  type    = "A"
+
+  alias {
+    name                   = local.page_record[2]
+    zone_id                = "Z2FDTNDATAQYW2" # the same for every CloudFront address
+    evaluate_target_health = false
+  }
 
   allow_overwrite = true
 }

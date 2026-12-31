@@ -20,6 +20,10 @@ The app image can only be uploaded after Terraform creates the image storage. If
 While destroying Oregon, Terraform stopped after 16 minutes with "failed to refresh cached credentials". The `aws login` session is renewed about every 15 minutes, and Terraform could not renew it. AWS was slow to release the certificate of a deleted load balancer, which made the run that long. Nothing was damaged.
 **Now:** run `aws login`, then run the same command again. Terraform continues where it stopped.
 
+### Amplify creates the page's DNS record by itself
+AWS refused our record for `reasonex.barath.fyi`. Our domain is in the same AWS account, so Amplify had already created one with another type.
+**Now:** Terraform uses the same type as Amplify and takes over that record.
+
 ### Do not open a new address before it exists
 If someone opens an address too early, their internet provider can remember "does not exist" for up to 15 minutes. It then looks broken after the deployment.
 **Now:** open a new address only after the deployment has finished.
