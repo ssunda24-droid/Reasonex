@@ -4,6 +4,8 @@ What changed in Reasonex, newest first. Add one line for each pull request, unde
 
 ## 2026-12-30
 
+- Gave the web page a new look: its colour shows a hit, a miss or not cached, and a bar shows which region answered.
+- The page now lists the most asked questions, counted from the saved metrics. Only questions from our approved list can appear.
 - The web page now asks Oregon straight away when Virginia fails, instead of waiting for the shared address to move.
 - Added the Amplify app to Terraform, and a script that uploads the web page. Not applied yet.
 - Put the web page on Amplify at `https://reasonex.amplify.app`, and allowed it to call the API in both regions.

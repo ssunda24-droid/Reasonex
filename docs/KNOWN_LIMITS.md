@@ -17,6 +17,7 @@ What Reasonex cannot do yet, or does imperfectly. Each entry says what happens a
 | --- | --- | --- |
 | Answers are saved to DynamoDB after the reply | If the app crashes at that moment, a rebuild cannot restore that answer | Only if losing one is a real problem |
 | `/v1/metrics` reads every request each time | It gets slower as requests add up | When we have more than a few thousand requests |
+| "Most asked" can count too low | If someone first asks an approved question in other words, later copies can reuse that answer and are not counted | If the exact numbers matter |
 | The rebuild lock lasts 5 minutes | If Valkey freezes during a rebuild, the next one can return 409 for up to 5 minutes | If rebuilds take longer than 5 minutes |
 | Saved answers last one day | A rebuild restores nothing if nobody asked a new question in the last day | Raise `CACHE_TTL_SECONDS` if we need them longer |
 | No live copying between the two caches | Oregon's cache is empty until someone runs a rebuild | Left out on purpose |
@@ -50,4 +51,5 @@ What Reasonex cannot do yet, or does imperfectly. Each entry says what happens a
 - The response time test on AWS. We have only run it on a laptop.
 - The web page switching to Oregon by itself on AWS.
 - Uploading the page with `frontend/deploy.sh`. The build and zip work, but there is no Amplify app to upload to yet.
+- The new page and "Most asked" on AWS. We have only run them on a laptop.
 - Many users at the same time.
