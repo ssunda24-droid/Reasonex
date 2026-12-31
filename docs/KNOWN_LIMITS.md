@@ -39,7 +39,7 @@ What Reasonex cannot do yet, or does imperfectly. Each entry says what happens a
 | `use1.` and `usw2.` have no failover | If that region is down, its address is down | On purpose. The shared `api.` address will fail over |
 | DNS failover is not instant | Oregon took 2 min 36 s to take over in our one test | If visitors cannot wait that long |
 | The page only tries the backup region after an error | If Virginia goes silent instead of returning an error, visitors wait up to 70 seconds and then see a message | If a silent failure happens |
-| Merging does not update the Terraform web page | Visitors see the old page until someone applies `global` | If the page changes often |
+| Merging does not update the web page, and pull requests get no preview page | Visitors see the old page until someone applies `global` | If the page changes often |
 | Terraform deploys the code on your laptop | Applying from an old branch puts old code on AWS | If more than one person deploys often |
 | Old app images are never deleted | Each new version stays in both regions and costs a little storage | If there are many versions |
 | A Terraform run over 15 minutes can lose the AWS login | It stops in the middle | Log in and run the same command again |
@@ -50,7 +50,6 @@ What Reasonex cannot do yet, or does imperfectly. Each entry says what happens a
 - `make failover` on AWS. We did the first failover test by hand.
 - A rebuild with many saved answers. On AWS we have only restored one.
 - The response time test on AWS. We have only run it on a laptop.
-- The web page switching to Oregon by itself on AWS.
+- The web page switching to Oregon by itself in a real failure. It works on the live page when we only pretend that Virginia is down.
 - `make setup` in a new AWS account. We tested it with fake AWS commands.
-- The page address `reasonex.barath.fyi`. It is in Terraform, but not applied yet.
 - Many users at the same time.
