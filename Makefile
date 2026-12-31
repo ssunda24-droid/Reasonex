@@ -3,7 +3,7 @@ TF := infrastructure/terraform/environments
 SETUPS := global us-east-1 us-west-2
 REGIONS := us-east-1 us-west-2
 
-.PHONY: help start api page test setup plan deploy destroy
+.PHONY: help start api page test setup plan deploy failover recover destroy
 
 help: ## Show this list
 	@grep -E '^[a-z]+:.*##' $(MAKEFILE_LIST) | awk -F ':.*## ' '{printf "make %-8s %s\n", $$1, $$2}'
@@ -34,6 +34,12 @@ deploy: ## AWS: apply everything in the right order, asks "yes" for each part
 	@for setup in $(SETUPS); do echo "== $$setup"; \
 	terraform -chdir=$(TF)/$$setup init -input=false > /dev/null && \
 	terraform -chdir=$(TF)/$$setup apply || exit 1; done
+
+failover: ## AWS: break Virginia, time how long Oregon takes, then repair it
+	cd backend && uv run --frozen python ../benchmarks/failover.py
+
+recover: ## AWS: turn Virginia back on, if a failover test was cut off
+	cd backend && uv run --frozen python ../benchmarks/failover.py recover
 
 # The reverse order of deploy, because the regions use the database permission from global.
 destroy: ## AWS: delete everything, asks "yes" for each part

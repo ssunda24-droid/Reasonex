@@ -31,6 +31,14 @@ make deploy   # asks "yes" for each part
 
 For another AWS account, first change the account number in each `backend.tf`. The domain must already be in Route 53.
 
+### Test the failover
+
+```bash
+make failover   # asks "yes" first
+```
+
+It turns on Virginia's failure switch, times how long Oregon takes to answer, and turns Virginia back on. Visitors get errors for a few minutes. If your laptop switches off in the middle, run `make recover`.
+
 ### Delete everything
 
 ```bash
