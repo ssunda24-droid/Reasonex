@@ -139,7 +139,7 @@ def test_totals_add_up_both_regions_and_count_each_request_once(client, table):
         )
     DynamoCacheRepository(client, table).save(make_entry())  # must not be counted
 
-    totals = DynamoMetricsReader(client, table).totals()
+    totals = DynamoMetricsReader(client, table, {}).totals()
     assert totals.total_requests == 5
     assert (totals.exact_hits, totals.semantic_hits) == (1, 2)
     assert (totals.misses, totals.bypasses) == (1, 1)
@@ -148,8 +148,26 @@ def test_totals_add_up_both_regions_and_count_each_request_once(client, table):
 
 
 def test_totals_are_zero_before_the_first_request(client, table):
-    totals = DynamoMetricsReader(client, table).totals()
+    totals = DynamoMetricsReader(client, table, {"rag": "What is RAG?"}).totals()
     assert (totals.total_requests, totals.average_response_time_ms) == (0, 0)
+    assert totals.popular_questions == []
+
+
+def test_popular_questions_are_approved_ones_with_the_most_asked_first(client, table):
+    recorder = DynamoMetricsRecorder(client, table)
+    asked = ["dns", "rag", "rag", "private", "private", "private", None, "tcp", "tcp"]
+    asked += ["rag", "git"]
+    for number, cache_id in enumerate(asked):
+        recorder.record(make_metric(request_id=str(number), cache_id=cache_id))
+
+    approved = {"rag": "What is RAG?", "dns": "What is DNS?", "tcp": "What is TCP?"}
+    approved |= {"git": "What is Git?", "api": "What is an API?"}  # api: never asked
+    popular = DynamoMetricsReader(client, table, approved).totals().popular_questions
+    assert [(item.question, item.times_asked) for item in popular] == [
+        ("What is RAG?", 3),
+        ("What is TCP?", 2),
+        ("What is DNS?", 1),
+    ]
 
 
 def test_failure_switch_affects_only_its_own_region(client, table):

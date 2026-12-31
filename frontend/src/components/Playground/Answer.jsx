@@ -22,34 +22,20 @@ function showBold(text) {
 
 export default function Answer({ result }) {
   const [name, meaning] = STATUSES[result.cache_status]
+  const time = result.response_time_ms
 
   return (
     <article>
-      <h2 className={result.cache_status}>{name}</h2>
-      <p>{meaning}</p>
-
-      <dl>
-        <div>
-          <dt>Response time</dt>
-          <dd>{Math.round(result.response_time_ms).toLocaleString()} ms</dd>
-        </div>
+      <div className="outcome">
+        <h2>{name}</h2>
+        <p className="time">{time < 1 ? '<1' : Math.round(time).toLocaleString()} ms</p>
+      </div>
+      <p className="meaning">
+        {meaning}
         {/* Only a semantic hit has a similarity score. */}
-        {result.similarity_score !== null && (
-          <div>
-            <dt>Similarity</dt>
-            <dd>{result.similarity_score.toFixed(2)}</dd>
-          </div>
-        )}
-        <div>
-          <dt>Saved (estimate)</dt>
-          <dd>{showDollars(result.net_cost_saved)}</dd>
-        </div>
-        <div>
-          <dt>Region</dt>
-          <dd>{result.region}</dd>
-        </div>
-      </dl>
-
+        {result.similarity_score !== null && ` Similarity: ${result.similarity_score.toFixed(2)}.`}
+        {` Estimated saving: ${showDollars(result.net_cost_saved)}.`}
+      </p>
       <p className="answer">{showBold(result.answer)}</p>
     </article>
   )

@@ -55,3 +55,7 @@ When the AI failed, ten identical questions tried it one after another, and the 
 ### Git can merge without a conflict and still break the code
 Two branches merged cleanly, but the lock file could not be read and `docker-compose.yml` had two `services:` sections.
 **Now:** merge the latest `main` into the branch and run the tests before opening a pull request.
+
+### Check where a pull request points before merging
+A pull request was built on another one, so it pointed at that branch. It was merged before we changed it to `main`, and its code never reached `main`.
+**Now:** look at the "into" branch at the top of the pull request. It must say `main`.

@@ -134,6 +134,13 @@ class RequestMetric(Contract):
     timestamp: AwareDatetime
 
 
+class PopularQuestion(Contract):
+    """A question from our approved list, and how often it was asked."""
+
+    question: NonEmptyText
+    times_asked: int = Field(gt=0)
+
+
 class MetricsTotals(Contract):
     """Totals for the web page, added up across all app copies and both regions."""
 
@@ -144,6 +151,7 @@ class MetricsTotals(Contract):
     bypasses: int = Field(ge=0)
     average_response_time_ms: float = Field(ge=0)  # 0 when there are no requests
     net_cost_saved: float  # estimate in US dollars, can be negative
+    popular_questions: list[PopularQuestion] = []  # most asked first
 
     @model_validator(mode="after")
     def check_total(self) -> Self:

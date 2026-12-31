@@ -1,4 +1,3 @@
-
 // The one page of the app. Each part is its own component.
 import { useState } from 'react'
 
@@ -7,25 +6,39 @@ import Playground from './components/Playground/Playground.jsx'
 import RegionStatus from './components/RegionStatus/RegionStatus.jsx'
 
 export default function App() {
+  const [question, setQuestion] = useState('')
+  const [result, setResult] = useState(null) // the last answer from the backend
   const [answered, setAnswered] = useState(0)
-  const [region, setRegion] = useState(null)
 
-  function handleAnswer(result) {
+  function handleAnswer(answer) {
+    setResult(answer)
     setAnswered((count) => count + 1)
-    setRegion(result.region)
+  }
+
+  function handlePick(picked) {
+    setQuestion(picked)
+    // On a phone the question box may be off the screen. This scrolls back to it.
+    document.getElementById('question').focus()
   }
 
   return (
-    <main>
+    // The colour of the whole page shows the result, see index.css.
+    <main data-status={result?.cache_status}>
       <header>
         <h1>Reasonex</h1>
         <p>Ask a question. If someone asked the same thing before, you get the saved answer.</p>
       </header>
 
-      <Playground onAnswer={handleAnswer} />
+      <Playground
+        question={question}
+        onQuestion={setQuestion}
+        result={result}
+        onAsk={() => setResult(null)}
+        onAnswer={handleAnswer}
+      />
 
-      <Metrics answered={answered} />
-      <RegionStatus region={region} />
+      <Metrics answered={answered} onPick={handlePick} />
+      <RegionStatus region={result?.region} />
     </main>
   )
 }
