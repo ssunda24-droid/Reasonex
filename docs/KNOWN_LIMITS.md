@@ -37,6 +37,7 @@ What Reasonex cannot do yet, or does imperfectly. Each entry says what happens a
 | Both regions share one certificate record | Destroying one region removes it for both. The other certificate still works, but cannot renew | Apply the remaining region again |
 | `use1.` and `usw2.` have no failover | If that region is down, its address is down | On purpose. The shared `api.` address will fail over |
 | DNS failover is not instant | Health checks, cached DNS answers and open connections can delay switching between regions | Measure the delay during failover testing |
+| The page only tries the backup region after an error | If Virginia goes silent instead of returning an error, visitors wait up to 70 seconds and then see a message | If a silent failure happens |
 | A running region costs money all day | About $2.60 a day by our estimate, even with no visitors | Destroy it when nobody is testing |
 
 ## Not tested yet
@@ -46,4 +47,5 @@ What Reasonex cannot do yet, or does imperfectly. Each entry says what happens a
 - A rebuild with many saved answers. On AWS we have only restored one.
 - The web page on Amplify getting answers from the live API.
 - The response time test on AWS. We have only run it on a laptop.
+- The web page switching to Oregon by itself on AWS.
 - Many users at the same time.
