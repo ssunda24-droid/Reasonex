@@ -4,6 +4,7 @@ What changed in Reasonex, newest first. Add one line for each pull request, unde
 
 ## 2026-12-31
 
+- Measured a failover as a visitor: none of 30 questions failed, and an answer took 324 ms instead of 194 ms (middle values). Also measured many requests at once on AWS. Added `benchmarks/visitor.py` and `benchmarks/load.py`. ([Results](RESULTS.md#what-a-visitor-notices))
 - **Finished Phase 6.** Rebuilt Oregon's cache on AWS: 19 answers in 105 ms. All results are in [RESULTS.md](RESULTS.md).
 - Measured the response time on AWS: a miss took 1,382 ms, a similar hit 191 ms and an exact hit 66 ms (middle values). Also recorded the hit rate and the cost saved. ([Results](RESULTS.md#on-aws))
 - Ran `make failover` on AWS. The web page switched to Oregon by itself, more than 2 minutes before the shared address moved. ([Results](RESULTS.md#with-the-page-switching-by-itself))

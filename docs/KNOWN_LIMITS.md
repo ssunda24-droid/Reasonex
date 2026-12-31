@@ -49,4 +49,4 @@ What Reasonex cannot do yet, or does imperfectly. Each entry says what happens a
 
 - A rebuild with more than 19 saved answers.
 - `make setup` in a new AWS account. We tested it with fake AWS commands.
-- Many users at the same time.
+- Many users asking questions at the same time. On AWS we only tested up to 25 users on `/health`.

@@ -69,6 +69,32 @@ Measured on 2026-12-31 on AWS: one run of `make failover`, from one laptop, with
 
 **The web page did not wait for that.** It got its first answer from Oregon more than 2 minutes before the shared address moved. The database shows three answers from Oregon in that time.
 
+### What a visitor notices
+
+Measured on 2026-12-31 on AWS with `benchmarks/visitor.py` during a second run of `make failover`. The script asked one saved question every 10 seconds and switched regions the same way as the web page. The shared address took 2 min 47 s to move to Oregon and 2 min 15 s to move back, the same as in the first run.
+
+| Who answered | Questions | Middle | Slowest |
+| --- | --- | --- | --- |
+| Virginia, before and after | 8 | 194 ms | 247 ms |
+| Oregon, after Virginia refused | 17 | 324 ms | 371 ms |
+| Oregon, after the shared address moved | 13 | 140 ms | 160 ms |
+
+None of the 30 questions during the failover failed. The first one took 202 ms. Virginia was switched off on purpose, so it refused quickly. We did not test a region that stops replying.
+
+## Many requests at once
+
+Measured on 2026-12-31 on AWS with `benchmarks/load.py`, from one laptop over the internet. This is `/health` in Oregon, not questions. Each row ran for about 10 seconds, with no errors.
+
+| Users | Requests | Per second | Middle | 95% faster than | Slowest |
+| --- | --- | --- | --- | --- | --- |
+| 1 | 242 | 22 | 44 ms | 53 ms | 100 ms |
+| 10 | 2,394 | 217 | 45 ms | 49 ms | 104 ms |
+| 25 | 3,139 | 281 | 88 ms | 155 ms | 337 ms |
+
+Ten identical new questions at the same moment made 1 AI call in Virginia and 1 in Oregon. The other 9 in each region were exact hits.
+
+We also asked 12 questions within one minute. 10 were answered and 2 got a 429, as the limit says.
+
 ## Cache rebuild
 
 Measured on 2026-12-31 on AWS. After the response time test in Virginia, we rebuilt Oregon's cache from the database.
