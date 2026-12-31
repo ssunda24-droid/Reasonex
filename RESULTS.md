@@ -69,6 +69,16 @@ Measured on 2026-12-31 on AWS: one run of `make failover`, from one laptop, with
 
 **The web page did not wait for that.** It got its first answer from Oregon more than 2 minutes before the shared address moved. The database shows three answers from Oregon in that time.
 
+## Cache rebuild
+
+Measured on 2026-12-31 on AWS. After the response time test in Virginia, we rebuilt Oregon's cache from the database.
+
+| Restored | Skipped | Failed | Time in the app |
+| --- | --- | --- | --- |
+| 19 answers | 0 | 0 | 105 ms |
+
+Then we asked Oregon 3 questions that only Virginia had answered before. All 3 were exact hits, without calling the AI.
+
 ## Rebuild from zero
 
 Measured on 2026-12-31 on AWS, one time. We destroyed everything Terraform manages, checked that nothing was left, and built it again. We ran the same Terraform steps as `make destroy` and `make deploy`, one at a time.

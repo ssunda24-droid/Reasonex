@@ -47,6 +47,6 @@ What Reasonex cannot do yet, or does imperfectly. Each entry says what happens a
 
 ## Not tested yet
 
-- A rebuild with many saved answers. On AWS we have only restored one.
+- A rebuild with more than 19 saved answers.
 - `make setup` in a new AWS account. We tested it with fake AWS commands.
 - Many users at the same time.
