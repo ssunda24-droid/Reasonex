@@ -52,4 +52,5 @@ What Reasonex cannot do yet, or does imperfectly. Each entry says what happens a
 - The response time test on AWS. We have only run it on a laptop.
 - The web page switching to Oregon by itself on AWS.
 - `make setup` in a new AWS account. We tested it with fake AWS commands.
+- The page address `reasonex.barath.fyi`. It is in Terraform, but not applied yet.
 - Many users at the same time.

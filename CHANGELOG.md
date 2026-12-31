@@ -4,6 +4,7 @@ What changed in Reasonex, newest first. Add one line for each pull request, unde
 
 ## 2026-12-31
 
+- Gave the web page its own address, `reasonex.barath.fyi`, which stays the same after a rebuild. Not applied yet.
 - **Rebuilt everything from zero with Terraform.** We destroyed both regions and the database, then built them again in 16 minutes. The new web page, "Most asked" and both regions work. ([Results](RESULTS.md#rebuild-from-zero))
 
 ## 2026-12-30
