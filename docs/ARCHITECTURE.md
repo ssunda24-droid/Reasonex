@@ -8,7 +8,7 @@ Each region is a complete copy of the app. The regions share only the database, 
 
 | Part | Where | Job |
 | --- | --- | --- |
-| Web page | Amplify | Asks the question and shows the result. Asks Oregon when Virginia returns 503 or gives no reply |
+| Web page | Amplify | Asks the question and shows the result. Asks Oregon when Virginia returns 503 or cannot be reached |
 | DNS | Route 53 | `api.` goes to Virginia, or to Oregon when Virginia is unhealthy. `use1.` and `usw2.` always go to one region |
 | Load balancer | Each region | Ends HTTPS and shares requests between the app copies |
 | App | Each region, 2 copies on ECS Fargate, 0.5 vCPU and 1 GB each | All the logic, in one FastAPI app |
@@ -148,7 +148,7 @@ There are two ways to Oregon:
 
 | | How | Time in our test |
 | --- | --- | --- |
-| **The web page** | Asks Oregon itself when Virginia returns 503 or gives no reply | The first answer took 202 ms |
+| **The web page** | Asks Oregon itself when Virginia returns 503 or cannot be reached | The first answer took 202 ms |
 | **Everyone else** | Route 53 moves `api.` to Oregon | 2 min 47 s |
 
 Route 53 is slow because it checks every 30 seconds and needs three failures in a row. After that, computers may remember the old address for a while.
