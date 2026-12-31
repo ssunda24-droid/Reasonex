@@ -44,12 +44,6 @@ variable "app_port" {
 
 # ECS deployment
 
-variable "image_tag" {
-  description = "Backend Docker image tag"
-  type        = string
-  default     = "dev"
-}
-
 variable "desired_count" {
   description = "Number of running ECS tasks"
   type        = number

@@ -21,7 +21,7 @@ module "ecs" {
   name_prefix      = var.name_prefix
   aws_region       = var.aws_region
   repository_url   = module.ecr.repository_url
-  image_tag        = var.image_tag
+  image_tag        = module.ecr.image_tag
   cpu_architecture = "ARM64"
 
   task_cpu       = 512

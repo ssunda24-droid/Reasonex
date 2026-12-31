@@ -14,7 +14,7 @@ Our first try to copy the DynamoDB table stopped with "security token is invalid
 
 ### Start with zero app copies
 The app image can only be uploaded after Terraform creates the image storage. If the app service starts with two copies straight away, there is no image yet and the copies fail.
-**Now:** create a new region with `desired_count=0`, upload the image, then start two copies.
+**Now:** Terraform uploads the image itself, before it starts the copies.
 
 ### Do not open a new address before it exists
 If someone opens an address too early, their internet provider can remember "does not exist" for up to 15 minutes. It then looks broken after the deployment.

@@ -21,3 +21,14 @@ Measured on 2026-12-28 with `benchmarks/latency.py`: 30 questions, one at a time
 | Semantic hit (similar question) | 7 | 189 ms | 177 ms | 210 ms |
 
 A semantic hit is slower than an exact hit because Titan must turn the question into numbers first.
+
+## Failover
+
+Measured on 2026-12-30 on AWS: one test, from one laptop, correct to about 2 seconds. We turned on Virginia's failure switch and checked the shared `api.` address.
+
+| Step | Time | What visitors got |
+| --- | --- | --- |
+| Virginia fails, Oregon answers | 2 min 36 s | Errors |
+| Virginia is back, and answers | 2 min 56 s | Answers from Oregon, no errors |
+
+The web page did not ask Oregon by itself yet. Run the test again with `make failover`.

@@ -17,3 +17,11 @@ output "registry_id" {
   description = "ID of the ECR registry"
   value       = aws_ecr_repository.this.registry_id
 }
+
+output "image_tag" {
+  description = "Tag of the image built from the current code"
+  value       = local.image_tag
+
+  # The app copies must not start before the image is uploaded.
+  depends_on = [terraform_data.image]
+}
