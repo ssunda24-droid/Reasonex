@@ -55,9 +55,12 @@ Rebuild and the failure switch act only on the region that receives the request.
   "misses": 3,
   "bypasses": 1,
   "average_response_time_ms": 120.5,
-  "net_cost_saved": 0.0012
+  "net_cost_saved": 0.0012,
+  "popular_questions": [{"question": "What is RAG?", "times_asked": 3}]
 }
 ```
+
+`popular_questions` has at most 3 items, most asked first. It only contains questions from our approved list in `backend/app/analytics/popular.py`, never what a visitor typed. It is empty until one of them is asked.
 
 Hit rate = (`exact_hits` + `semantic_hits`) / (`total_requests` - `bypasses`). Show 0 when there is nothing to divide by.
 

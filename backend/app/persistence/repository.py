@@ -19,10 +19,12 @@ from app.contracts.schemas import (
     CacheStatus,
     FailureSwitchState,
     MetricsTotals,
+    PopularQuestion,
     RequestMetric,
 )
 
 logger = logging.getLogger(__name__)
+POPULAR_QUESTIONS_SHOWN = 3
 
 
 def _list_items[Item: (CacheEntry, RequestMetric)](
@@ -100,9 +102,12 @@ class DynamoMetricsRecorder:
 class DynamoMetricsReader:
     """Implements MetricsReader."""
 
-    def __init__(self, client: BaseClient, table_name: str) -> None:
+    def __init__(
+        self, client: BaseClient, table_name: str, approved_questions: dict[str, str]
+    ) -> None:
         self._client = client
         self._table_name = table_name
+        self._approved_questions = approved_questions  # cache_id -> question
 
     def totals(self) -> MetricsTotals:
         # The table is copied to both regions, so this region's copy already holds
@@ -110,6 +115,7 @@ class DynamoMetricsReader:
         # shortcut: reads every request each time, fine for thousands. Save running
         # totals per region when this gets slow.
         counts: Counter[CacheStatus] = Counter()
+        asked: Counter[str] = Counter()
         response_time_ms = net_cost_saved = 0.0
         for metric in _list_items(
             self._client, self._table_name, "METRIC", RequestMetric
@@ -117,6 +123,9 @@ class DynamoMetricsReader:
             counts[metric.cache_status] += 1
             response_time_ms += metric.response_time_ms
             net_cost_saved += metric.net_cost_saved
+            # Everyone sees this list, so never show what a visitor typed.
+            if metric.cache_id in self._approved_questions:
+                asked[metric.cache_id] += 1
 
         total = counts.total()
         return MetricsTotals(
@@ -127,6 +136,12 @@ class DynamoMetricsReader:
             bypasses=counts[CacheStatus.BYPASS],
             average_response_time_ms=response_time_ms / total if total else 0,
             net_cost_saved=net_cost_saved,
+            popular_questions=[
+                PopularQuestion(
+                    question=self._approved_questions[cache_id], times_asked=times
+                )
+                for cache_id, times in asked.most_common(POPULAR_QUESTIONS_SHOWN)
+            ],
         )
 
 

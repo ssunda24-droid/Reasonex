@@ -9,6 +9,8 @@ from botocore.exceptions import EndpointConnectionError
 from fastapi.testclient import TestClient
 from valkey.exceptions import ConnectionError as ValkeyConnectionError
 
+from app.analytics.popular import APPROVED_QUESTIONS, get_approved_questions
+from app.cache.safety import is_safe_to_cache
 from app.contracts.schemas import (
     CacheMatch,
     CacheStatus,
@@ -168,6 +170,18 @@ def test_same_question_is_an_exact_hit(gateway, ai):
     assert second.answer == first.answer
     assert second.net_cost_saved > 0
     assert ai.llm_calls == 1
+
+
+def test_approved_question_is_counted_even_when_asked_in_other_words(gateway, database):
+    approved = get_approved_questions(gateway.settings)
+    for question in ["What is RAG?", "What is RAG?", "Can you explain RAG?"]:
+        gateway.answer(question)
+    counted = [approved.get(metric.cache_id) for metric in database.metrics]
+    assert counted == ["What is RAG?"] * 3
+
+
+def test_every_approved_question_can_be_cached():
+    assert [q for q in APPROVED_QUESTIONS if not is_safe_to_cache(q, "en")] == []
 
 
 def test_swapped_question_does_not_reuse_the_answer(gateway, ai):

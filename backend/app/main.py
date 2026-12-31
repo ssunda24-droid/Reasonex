@@ -8,6 +8,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from valkey.exceptions import ValkeyError
 from starlette.middleware.base import BaseHTTPMiddleware
 
+from app.analytics.popular import get_approved_questions
 from app.api import cache, chat, health, metrics, admin
 from app.cache.client import ValkeyCacheStore, connect
 from app.cache.locking import ValkeyLockManager
@@ -55,7 +56,7 @@ async def lifespan(app: FastAPI):
         settings.aws_region,
     )
     app.state.metrics_reader = DynamoMetricsReader(
-        dynamodb, settings.dynamodb_table_name
+        dynamodb, settings.dynamodb_table_name, get_approved_questions(settings)
     )
     app.state.cache_rebuilder = ValkeyCacheRebuilder(
         repository=repository,
