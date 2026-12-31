@@ -12,7 +12,7 @@ Measured on 2026-12-28 with 128 test questions and the real Titan model. Half sh
 
 ## Response time
 
-Measured on 2026-12-28 with `benchmarks/latency.py`: 30 questions, one at a time, with the real AI. The API, Valkey and DynamoDB Local ran on a laptop. We will measure again on AWS.
+Measured on 2026-12-28 with `benchmarks/latency.py`: 30 questions, one at a time, with the real AI. The API, Valkey and DynamoDB Local ran on a laptop.
 
 | Result | Count | Middle | Fastest | Slowest |
 | --- | --- | --- | --- | --- |
@@ -21,6 +21,31 @@ Measured on 2026-12-28 with `benchmarks/latency.py`: 30 questions, one at a time
 | Semantic hit (similar question) | 7 | 189 ms | 177 ms | 210 ms |
 
 A semantic hit is slower than an exact hit because Titan must turn the question into numbers first.
+
+### On AWS
+
+Measured on 2026-12-31 with the same script against Virginia, from one laptop over the internet.
+
+| Result | Count | Middle | Fastest | Slowest | Middle, inside the app |
+| --- | --- | --- | --- | --- | --- |
+| Miss (AI wrote the answer) | 12 | 1,382 ms | 1,114 ms | 2,036 ms | 1,288 ms |
+| Exact hit (same question) | 11 | 66 ms | 64 ms | 212 ms | 1 ms |
+| Semantic hit (similar question) | 7 | 191 ms | 171 ms | 310 ms | 115 ms |
+
+An exact hit is about 20 times faster than a miss. Most of its time is the trip over the internet.
+
+## Hit rate and cost saved
+
+Read from `/v1/metrics` on 2026-12-31, after the response time test. These are our own test questions, many of them repeated on purpose. Real visitors would give other numbers.
+
+| | |
+| --- | --- |
+| Questions | 52 |
+| Hits | 27 (16 exact, 11 semantic) |
+| Misses | 22 |
+| Not cached | 3 |
+| Hit rate, without the not cached ones | 55% |
+| Estimated cost saved | $0.0144 |
 
 ## Failover
 
@@ -31,7 +56,18 @@ Measured on 2026-12-30 on AWS: one test, from one laptop, correct to about 2 sec
 | Virginia fails, Oregon answers | 2 min 36 s | Errors |
 | Virginia is back, and answers | 2 min 56 s | Answers from Oregon, no errors |
 
-The web page did not ask Oregon by itself yet. Run the test again with `make failover`.
+The web page did not ask Oregon by itself yet.
+
+### With the page switching by itself
+
+Measured on 2026-12-31 on AWS: one run of `make failover`, from one laptop, with the web page open.
+
+| Step | Shared `api.` address | Failed checks |
+| --- | --- | --- |
+| Virginia fails, Oregon answers | 2 min 47 s | 76 |
+| Virginia is back, and answers | 2 min 15 s | 0 |
+
+**The web page did not wait for that.** It got its first answer from Oregon more than 2 minutes before the shared address moved. The database shows three answers from Oregon in that time.
 
 ## Rebuild from zero
 

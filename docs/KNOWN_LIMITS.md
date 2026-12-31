@@ -37,7 +37,7 @@ What Reasonex cannot do yet, or does imperfectly. Each entry says what happens a
 | --- | --- | --- |
 | Both regions share one certificate record | Destroying one region removes it for both. The other certificate still works, but cannot renew | Apply the remaining region again |
 | `use1.` and `usw2.` have no failover | If that region is down, its address is down | On purpose. The shared `api.` address will fail over |
-| DNS failover is not instant | Oregon took 2 min 36 s to take over in our one test | If visitors cannot wait that long |
+| DNS failover is not instant | The shared address took 2 min 36 s and 2 min 47 s to move in our two tests. The web page does not wait for it, but other callers do | If visitors cannot wait that long |
 | The page only tries the backup region after an error | If Virginia goes silent instead of returning an error, visitors wait up to 70 seconds and then see a message | If a silent failure happens |
 | Merging does not update the web page, and pull requests get no preview page | Visitors see the old page until someone applies `global` | If the page changes often |
 | Terraform deploys the code on your laptop | Applying from an old branch puts old code on AWS | If more than one person deploys often |
@@ -47,9 +47,6 @@ What Reasonex cannot do yet, or does imperfectly. Each entry says what happens a
 
 ## Not tested yet
 
-- `make failover` on AWS. We did the first failover test by hand.
 - A rebuild with many saved answers. On AWS we have only restored one.
-- The response time test on AWS. We have only run it on a laptop.
-- The web page switching to Oregon by itself in a real failure. It works on the live page when we only pretend that Virginia is down.
 - `make setup` in a new AWS account. We tested it with fake AWS commands.
 - Many users at the same time.

@@ -4,6 +4,8 @@ What changed in Reasonex, newest first. Add one line for each pull request, unde
 
 ## 2026-12-31
 
+- Measured the response time on AWS: a miss took 1,382 ms, a similar hit 191 ms and an exact hit 66 ms (middle values). Also recorded the hit rate and the cost saved. ([Results](RESULTS.md#on-aws))
+- Ran `make failover` on AWS. The web page switched to Oregon by itself, more than 2 minutes before the shared address moved. ([Results](RESULTS.md#with-the-page-switching-by-itself))
 - Gave the web page its own address, `reasonex.barath.fyi`, which stays the same after a rebuild. It works in both regions.
 - Deleted the hand-made Amplify app. The Terraform one is now the only web page, so merging to `main` no longer updates the page. `make deploy` does.
 - **Rebuilt everything from zero with Terraform.** We destroyed both regions and the database, then built them again in 16 minutes. The new web page, "Most asked" and both regions work. ([Results](RESULTS.md#rebuild-from-zero))
