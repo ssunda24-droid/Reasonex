@@ -3,25 +3,16 @@ Multi-region semantic cache for LLM applications
 
 ## Web page on AWS Amplify
 
-The page is live at <https://reasonex.amplify.app>. We connect Amplify in the console, not with Terraform, because the owner of this repository must approve its access to GitHub in a browser.
+Terraform creates the Amplify app, in `infrastructure/terraform/environments/global`. It is not connected to GitHub, because that needs a GitHub token, which Terraform would save in its state. So merging to `main` does not update the page. Someone uploads it with a script.
 
-To set it up again:
+To publish the page, log in with `aws login`, then run this from the main folder:
 
-1. The repository owner installs the [Amplify GitHub app](https://github.com/apps/aws-amplify-us-east-1/installations/new) for this repository only.
-2. In Amplify (us-east-1), create an app from GitHub with these settings:
+```bash
+./frontend/deploy.sh "$(terraform -chdir=infrastructure/terraform/environments/global output -raw amplify_app_id)"
+```
 
-   | Setting | Value |
-   | --- | --- |
-   | Branch | `main` |
-   | Root directory | `frontend` |
-   | Install command | `npm ci` |
-   | Build command | `npm run build` |
-   | Output directory | `dist` |
-   | `VITE_API_URL` | `https://api.reasonex.barath.fyi` |
-   | `VITE_BACKUP_API_URL` | `https://usw2.reasonex.barath.fyi` |
+The API addresses are in that script. Everyone can read them in the page, so never put a key there.
 
-3. If the page gets a new address, add it to `allowed_origins` in both regions and apply Terraform. Until then, the API refuses calls from it.
+After creating the app for the first time, add its `page_url` output to `allowed_origins` in both regions and apply them. Until then, the API refuses calls from the page.
 
-The variables are copied into the page when it is built, so redeploy after changing them. Everyone can read them, so never put a key there.
-
-`terraform destroy` does not remove the page. Delete the app in Amplify.
+The first page, <https://reasonex.amplify.app>, was made by hand in the console. It is not in Terraform, so `terraform destroy` does not remove it.

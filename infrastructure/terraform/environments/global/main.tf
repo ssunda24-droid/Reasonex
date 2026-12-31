@@ -6,3 +6,9 @@ module "dynamodb" {
   table_name     = var.table_name
   replica_region = var.replica_region
 }
+
+module "amplify" {
+  source = "../../modules/amplify"
+
+  name = "reasonex"
+}
