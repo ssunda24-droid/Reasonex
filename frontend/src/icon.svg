@@ -1,14 +1,4 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Reasonex">
-  <!-- Two questions with the same meaning. Where they overlap is the shared answer. -->
-  <clipPath id="left"><circle cx="192" cy="244" r="124"/></clipPath>
   <rect width="512" height="512" rx="112" fill="#22292e"/>
-  <g fill="#f5d8c3" stroke="#f5d8c3" stroke-width="20" stroke-linejoin="round">
-    <circle cx="192" cy="244" r="114"/>
-    <path d="M96 310v70l62-32z"/>
-  </g>
-  <g fill="#cde6d3" stroke="#cde6d3" stroke-width="20" stroke-linejoin="round">
-    <circle cx="320" cy="244" r="114"/>
-    <path d="M416 310v70l-62-32z"/>
-  </g>
-  <circle cx="320" cy="244" r="124" fill="#fff" clip-path="url(#left)"/>
+  <path d="M112 146h158l130 110-130 110H112l88-110z" fill="#cde6d3"/>
 </svg>

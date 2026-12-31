@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="frontend/src/icon.svg" width="112" alt="Reasonex icon: two overlapping speech bubbles">
+<img src="frontend/src/icon.svg" width="112" alt="Reasonex icon: a green arrow">
 
 # Reasonex
 
