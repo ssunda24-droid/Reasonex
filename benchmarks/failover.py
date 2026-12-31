@@ -62,6 +62,8 @@ def repair_virginia(key: str) -> None:
         except httpx2.HTTPError as error:
             print(f"Could not turn Virginia back on, trying again: {error}")
             time.sleep(SECONDS_BETWEEN_CHECKS)
+    if find_region(VIRGINIA) == "us-east-1":
+        raise SystemExit("Virginia works, but it refused our request. See above.")
     raise SystemExit("VIRGINIA IS STILL OFF. Run 'make recover' now.")
 
 

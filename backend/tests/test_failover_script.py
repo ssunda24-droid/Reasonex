@@ -96,3 +96,17 @@ def test_recover_only_repairs(aws, monkeypatch):
     monkeypatch.setattr("sys.argv", ["failover.py", "recover"])
     run()
     assert aws.switched == [False]
+
+
+@pytest.mark.parametrize(
+    "broken, message", [(True, "STILL OFF"), (False, "Virginia works")]
+)
+def test_says_if_virginia_is_really_off(aws, monkeypatch, broken, message):
+    def refuse(url, **_):
+        return httpx2.Response(401, request=httpx2.Request("POST", url))
+
+    aws.broken = broken
+    monkeypatch.setattr(httpx2, "post", refuse)
+    monkeypatch.setattr("sys.argv", ["failover.py", "recover"])
+    with pytest.raises(SystemExit, match=message):
+        run()
