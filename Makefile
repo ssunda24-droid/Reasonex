@@ -43,6 +43,27 @@ recover: ## AWS: turn Virginia back on, if a failover test was cut off
 
 # The reverse order of deploy, because the regions use the database permission from global.
 destroy: ## AWS: delete everything, asks "yes" for each part
-	@for setup in us-west-2 us-east-1 global; do echo "== $$setup"; \
+	@echo "This deletes Reasonex from AWS in 3 parts: Oregon, Virginia, global."
+	@echo "It can not be undone. Plan for about 40 minutes."
+	@echo "Each part shows its list first. Type yes to delete it. Any other answer stops here."
+	@for setup in us-west-2 us-east-1 global; do echo; \
+	case $$setup in \
+	us-west-2) echo "== Part 1 of 3: Oregon (us-west-2)"; \
+		echo "Deletes: app copies, Valkey cache, load balancer, network, app images, logs, health check."; \
+		echo "After this: the app still answers from Virginia, but has no backup." ;; \
+	us-east-1) echo "== Part 2 of 3: Virginia (us-east-1)"; \
+		echo "Deletes: the same things in Virginia."; \
+		echo "After this: the web page opens, but can not answer questions." ;; \
+	global) echo "== Part 3 of 3: global"; \
+		echo "Deletes: the web page and the database in both regions."; \
+		echo "After this: the website is offline. Saved answers and metrics are gone for good." ;; \
+	esac; \
+	echo "Deleting can look stuck for several minutes. Do not press Ctrl+C."; \
+	echo "Started at $$(date +%H:%M). Making the list..."; \
 	terraform -chdir=$(TF)/$$setup init -input=false > /dev/null && \
-	terraform -chdir=$(TF)/$$setup destroy || exit 1; done
+	terraform -chdir=$(TF)/$$setup destroy || { \
+		echo; echo "Stopped at $$setup. Parts already deleted stay deleted."; \
+		echo "Read the message above, then run make destroy again to continue."; exit 1; }; \
+	echo "Finished $$setup at $$(date +%H:%M)."; done
+	@echo; echo "All 3 parts are deleted."
+	@echo "Still in AWS: the DNS zone (about 0.50 dollars a month), the Terraform state bucket and the admin keys."
