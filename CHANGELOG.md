@@ -2,6 +2,10 @@
 
 What changed in Reasonex, newest first. Add one line for each pull request, under the day you write it. Deployments get a line too.
 
+## 2027-01-01
+
+- `make destroy` now says what each part deletes, what stops working and what stays in AWS.
+
 ## 2026-12-31
 
 - Deployed the web page with the new icon. The API did not change.
